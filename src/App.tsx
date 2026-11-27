@@ -1,0 +1,127 @@
+import { useMemo, useState } from "react";
+import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
+
+type Song = { title: string; artist: string; year: number; spotify: string };
+type Player = { id: number; name: string; score: number; ready: boolean; answer: string };
+
+const songs: Song[] = [
+  { title: "Like a Prayer", artist: "Madonna", year: 1989, spotify: "https://open.spotify.com/search/Like%20a%20Prayer%20Madonna" },
+  { title: "I Want to Break Free", artist: "Queen", year: 1984, spotify: "https://open.spotify.com/search/I%20Want%20to%20Break%20Free%20Queen" },
+  { title: "Обичам те дотук", artist: "ФСБ", year: 1987, spotify: "https://open.spotify.com/search/ФСБ%20Обичам%20те%20дотук" },
+  { title: "…Baby One More Time", artist: "Britney Spears", year: 1998, spotify: "https://open.spotify.com/search/Baby%20One%20More%20Time%20Britney%20Spears" },
+  { title: "Crazy in Love", artist: "Beyoncé feat. Jay-Z", year: 2003, spotify: "https://open.spotify.com/search/Crazy%20in%20Love%20Beyonce" },
+  { title: "Моя страна, моя България", artist: "Емил Димитров", year: 1970, spotify: "https://open.spotify.com/search/Моя%20страна%20моя%20България" },
+  { title: "Rolling in the Deep", artist: "Adele", year: 2010, spotify: "https://open.spotify.com/search/Rolling%20in%20the%20Deep%20Adele" },
+  { title: "Две следи", artist: "Щурците", year: 1982, spotify: "https://open.spotify.com/search/Щурците%20Две%20следи" },
+  { title: "Get Lucky", artist: "Daft Punk feat. Pharrell Williams", year: 2013, spotify: "https://open.spotify.com/search/Get%20Lucky%20Daft%20Punk" },
+  { title: "Спасение", artist: "Б.Т.Р.", year: 1998, spotify: "https://open.spotify.com/search/БТР%20Спасение" },
+  { title: "Bad Romance", artist: "Lady Gaga", year: 2009, spotify: "https://open.spotify.com/search/Bad%20Romance%20Lady%20Gaga" },
+  { title: "Uptown Funk", artist: "Mark Ronson feat. Bruno Mars", year: 2014, spotify: "https://open.spotify.com/search/Uptown%20Funk" }
+];
+
+const initialPlayers: Player[] = [
+  { id: 1, name: "Мария", score: 0, ready: false, answer: "" },
+  { id: 2, name: "Иван", score: 0, ready: false, answer: "" },
+  { id: 3, name: "Петър", score: 0, ready: false, answer: "" }
+];
+
+export default function App() {
+  const [view, setView] = useState<"home" | "host" | "player" | "display">("home");
+  const [players, setPlayers] = useState(initialPlayers);
+  const [round, setRound] = useState(0);
+  const [songIndex, setSongIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [hostName, setHostName] = useState("Мария");
+  const [newPlayer, setNewPlayer] = useState("");
+  const [selectedPlayer, setSelectedPlayer] = useState(1);
+  const [answer, setAnswer] = useState("");
+  const song = songs[songIndex];
+  const ranking = useMemo(() => [...players].sort((a, b) => b.score - a.score), [players]);
+
+  function startGame() {
+    setPlayers(initialPlayers.map((p, i) => i === 0 ? { ...p, name: hostName || "Водещ" } : p));
+    setView("host");
+  }
+  function nextSong() {
+    setSongIndex((i) => (i + 1) % songs.length);
+    setRound((r) => r + 1);
+    setRevealed(false);
+    setPlayers((list) => list.map((p) => ({ ...p, ready: false, answer: "" })));
+    setAnswer("");
+  }
+  function addPlayer() {
+    const clean = newPlayer.trim();
+    if (!clean) return;
+    setPlayers((list) => [...list, { id: Math.max(0, ...list.map(p => p.id)) + 1, name: clean, score: 0, ready: false, answer: "" }]);
+    setNewPlayer("");
+  }
+  function submit() {
+    setPlayers((list) => list.map((p) => p.id === selectedPlayer ? { ...p, ready: true, answer } : p));
+  }
+  function reveal() {
+    setRevealed(true);
+    setPlayers((list) => list.map((p) => p.ready && p.answer.trim().toLocaleLowerCase("bg") === song.title.toLocaleLowerCase("bg") ? { ...p, score: p.score + 1 } : p));
+  }
+  function reset() {
+    setView("home"); setPlayers(initialPlayers); setRound(0); setSongIndex(0); setRevealed(false); setAnswer("");
+  }
+
+  return <div className="app-shell">
+    <header className="topbar">
+      <div className="brand"><span className="brand-mark"><Music2 size={20}/></span><strong>РИТЪМ</strong><small>музикална игра</small></div>
+      <div className="top-actions"><span className="room-pill">ДЕМО СТАЯ <b>4821</b></span><button className="ghost small" onClick={reset}><RotateCcw size={14}/> Нова игра</button></div>
+    </header>
+
+    {view === "home" ? <main className="home-layout">
+      <section className="hero">
+        <div className="eyebrow"><Sparkles size={14}/> МУЗИКАЛНА ВЕЧЕР</div>
+        <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
+        <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
+        <label className="field">Име на водещия<input value={hostName} onChange={e => setHostName(e.target.value)} /></label>
+        <button className="primary big" onClick={startGame}>Създай игра <Play size={16}/></button>
+      </section>
+      <section className="setup-card">
+        <div className="eyebrow">НАСТРОЙКИ</div><h2>Подгответе музикалната вечер</h2>
+        <div className="setting-grid"><div><b>Песни</b><span>15 рунда</span></div><div><b>Език</b><span>Български и чуждестранни</span></div><div><b>Жанр</b><span>Всички</span></div><div><b>Трудност</b><span>Смесена</span></div></div>
+        <p className="muted">Настройките са демонстрационни в тази версия.</p>
+      </section>
+      <div className="feature-row"><div><Crown/><b>Host</b><span>Управлява играта</span></div><div><Smartphone/><b>Player</b><span>Изпраща отговор</span></div><div><Tv/><b>TV Display</b><span>Показва класацията</span></div></div>
+    </main> : <main className="game-layout">
+      <nav className="side-nav">
+        <div className="eyebrow">ИЗГЛЕД</div>
+        <button className={view === "host" ? "nav-active" : ""} onClick={() => setView("host")}><Crown size={16}/> Host</button>
+        <button className={view === "player" ? "nav-active" : ""} onClick={() => setView("player")}><Smartphone size={16}/> Player</button>
+        <button className={view === "display" ? "nav-active" : ""} onClick={() => setView("display")}><Tv size={16}/> TV Display</button>
+        <p className="side-note">Демонстрационни изгледи в един браузър. Все още няма синхронизация между устройства.</p>
+      </nav>
+      <section className="main-panel">
+        <div className="page-title"><div><div className="eyebrow">СТАЯ 4821 · РУНД {round + 1}</div><h1>{view === "host" ? "Управление на играта" : view === "player" ? "Твоят отговор" : "Голям екран"}</h1></div><span className="live-tag">● ДЕМО</span></div>
+        {view === "host" && <div className="host-grid">
+          <section className="panel-card"><div className="eyebrow">ТЕКУЩА ПЕСЕН</div><div className="song-art"><Music2 size={48}/></div>
+            {revealed ? <><h2>{song.title}</h2><p>{song.artist} · {song.year}</p></> : <><h2>Тайната песен</h2><p>Пусни песента и изчакай отговорите.</p></>}
+            <a className="spotify-link" href={song.spotify} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>
+            <div className="host-buttons"><button className="primary" onClick={nextSong}><Play size={15}/> Следваща песен</button><button className="secondary" onClick={reveal} disabled={revealed}>Разкрий отговора</button></div>
+            <p className="microcopy">Spotify не стартира автоматично. Host пуска музиката ръчно.</p>
+          </section>
+          <section className="panel-card"><div className="card-heading"><h2><Users size={18}/> Играчи</h2><span className="count-bubble">{players.length}</span></div>
+            {players.map(p => <div className="player-row" key={p.id}><span className="avatar">{p.name.slice(0,1)}</span><div className="player-meta"><b>{p.name}</b><span>{p.score} точки</span></div><span className={p.ready ? "status ready" : "status"}>{p.ready ? "Готов" : "Чака"}</span></div>)}
+            <div className="add-player"><input value={newPlayer} onChange={e => setNewPlayer(e.target.value)} placeholder="Име на играч"/><button className="secondary" onClick={addPlayer}>Добави</button></div>
+          </section>
+        </div>}
+        {view === "player" && <section className="panel-card answer-card">
+          <label className="field">Играч<select value={selectedPlayer} onChange={e => setSelectedPlayer(Number(e.target.value))}>{players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Избери своя отговор и го заключи.</p></div>
+          <label className="field">Заглавие на песента<input value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Въведи заглавие"/></label>
+          <button className="primary submit" onClick={submit}><Check size={16}/> Заключи отговора</button>
+          {players.find(p => p.id === selectedPlayer)?.ready && <p className="success-note">Отговорът е заключен.</p>}
+        </section>}
+        {view === "display" && <section className="display-screen">
+          <div className="display-header"><b>РИТЪМ</b><span>РУНД {round + 1}</span></div>
+          <div className="display-center"><div className="big-note"><Music2 size={46}/></div>{revealed ? <><h1>{song.title}</h1><h2>{song.artist}</h2><div className="year-reveal">{song.year}</div></> : <><h1>Познай песента</h1><p>Класацията ще се обнови след разкриването.</p></>}</div>
+          <div className="leaderboard"><h3>КЛАСАЦИЯ</h3>{ranking.map((p, i) => <div className="leader-row" key={p.id}><span className="rank">#{i + 1}</span><b>{p.name}</b><span>{p.score} т.</span></div>)}</div>
+        </section>}
+      </section>
+    </main>}
+    <footer><span>РИТЪМ · ПРОТОТИП 0.1</span><span>Създадено за музикални вечери ♫</span></footer>
+  </div>;
+}
