@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getOrCreateAnonymousSession } from "./lib/auth";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 type Song = { title: string; artist: string; year: number; spotify: string };
@@ -27,6 +28,25 @@ const initialPlayers: Player[] = [
 
 export default function App() {
   const [view, setView] = useState<"home" | "host" | "player" | "display">("home");
+  const [authStatus, setAuthStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getOrCreateAnonymousSession()
+      .then((user) => {
+        if (!active) return;
+        setAuthUserId(user.id);
+        setAuthStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setAuthError(error instanceof Error ? error.message : "Неуспешна връзка със Supabase.");
+        setAuthStatus("error");
+      });
+    return () => { active = false; };
+  }, []);
   const [players, setPlayers] = useState(initialPlayers);
   const [round, setRound] = useState(0);
   const [songIndex, setSongIndex] = useState(0);
@@ -69,7 +89,7 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><Music2 size={20}/></span><strong>РИТЪМ</strong><small>музикална игра</small></div>
-      <div className="top-actions"><span className="room-pill">ДЕМО СТАЯ <b>4821</b></span><button className="ghost small" onClick={reset}><RotateCcw size={14}/> Нова игра</button></div>
+      <div className="top-actions"><span className="room-pill">ДЕМО СТАЯ <b>4821</b></span><span className="room-pill" title={authError ?? (authUserId ? `Потребител: ${authUserId}` : "Свързване със Supabase")}><b>{authStatus === "loading" ? "Свързване…" : authStatus === "ready" ? `Свързано · ${authUserId?.slice(0, 8)}` : "Грешка във връзката"}</b></span><button className="ghost small" onClick={reset}><RotateCcw size={14}/> Нова игра</button></div>
     </header>
 
     {view === "home" ? <main className="home-layout">
@@ -122,6 +142,6 @@ export default function App() {
         </section>}
       </section>
     </main>}
-    <footer><span>РИТЪМ · ПРОТОТИП 0.1</span><span>Създадено за музикални вечери ♫</span></footer>
+    <footer><span>РИТЪМ · ПРОТОТИП 0.1</span><span>{authStatus === "error" ? authError : "Създадено за музикални вечери ♫"}</span></footer>
   </div>;
 }
