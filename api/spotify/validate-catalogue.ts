@@ -63,6 +63,7 @@ async function resolveSong(song: Song, token: string) {
   searchUrl.searchParams.set("q", `track:${song.title} artist:${song.artist}`);
   searchUrl.searchParams.set("type", "track");
   searchUrl.searchParams.set("limit", "10");
+  searchUrl.searchParams.set("market", "BG");
   const response = await fetch(searchUrl, { headers: { Authorization: `Bearer ${token}` } });
   if (response.status === 429) return { id: song.id, title: song.title, artist: song.artist, status: "rate_limited" };
   if (!response.ok) return { id: song.id, title: song.title, artist: song.artist, status: "spotify_error", http_status: response.status, details: (await response.text()).slice(0, 300) };
@@ -110,8 +111,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     let songs: Song[];
     if (supplied) {
       const parsed = JSON.parse(supplied) as Array<Partial<Song>>;
-      if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 10) {
-        return res.status(400).send("Provide 1 to 10 songs in the songs query parameter.");
+      if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 20) {
+        return res.status(400).send("Provide 1 to 20 songs in the songs query parameter.");
       }
       songs = parsed.map((song, index) => ({
         id: String(song.id ?? index),
@@ -132,13 +133,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       songsUrl.searchParams.set("order", "artist.asc,title.asc");
       songsUrl.searchParams.set("offset", String(offset));
       songsUrl.searchParams.set("limit", String(limit));
-      const songsResponse = await fetch(songsUrl, { headers: { apikey: supabaseKey } });
+      const songsResponse = await fetch(songsUrl, { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } });
       if (!songsResponse.ok) return res.status(502).send(`Could not read catalogue (${songsResponse.status}).`);
       songs = await songsResponse.json() as Song[];
     }
     const token = await getAccessToken();
-    const results = [];
-    for (const song of songs) results.push(await resolveSong(song, token));
+    const results = await Promise.all(songs.map((song) => resolveSong(song, token)));
     return res.status(200).json({ offset, limit, count: results.length, results });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected catalogue validation error.";
