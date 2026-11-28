@@ -176,12 +176,24 @@ export type SongCatalogEntry = {
 };
 
 export async function getSongCatalog(): Promise<SongCatalogEntry[]> {
-  const { data, error } = await supabase
-    .from("songs")
-    .select("id,title,artist,release_year,spotify_url")
-    .order("title", { ascending: true });
+  const { data, error } = await supabase.rpc("get_song_catalog_spotify");
   if (error) throw error;
   return (data ?? []) as SongCatalogEntry[];
+}
+
+export type MyRoundAnswer = {
+  submitted: boolean;
+  timeline_position?: number;
+  guessed_artist?: string | null;
+  guessed_title?: string | null;
+};
+
+export async function getMyRoundAnswerSpotify(roundId: string): Promise<MyRoundAnswer> {
+  const { data, error } = await supabase.rpc("get_my_round_answer_spotify", {
+    p_round_id: roundId,
+  });
+  if (error) throw error;
+  return data as MyRoundAnswer;
 }
 
 export async function getRoomPlayersSpotify(gameId: string): Promise<RoomPlayer[]> {
