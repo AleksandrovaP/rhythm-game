@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 export default function App() {
-  const [view, setView] = useState<"home" | "lobby" | "display">("home");
+  const [view, setView] = useState<"home" | "lobby" | "display">(() => {
+    try { return sessionStorage.getItem("rhythm-room") ? "lobby" : "home"; } catch { return "home"; }
+  });
   const [authStatus, setAuthStatus] = useState<"loading" | "ready" | "error">("loading");
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [room, setRoom] = useState<RoomMembership | null>(null);
+  const [room, setRoom] = useState<RoomMembership | null>(() => {
+    try {
+      const raw = sessionStorage.getItem("rhythm-room");
+      return raw ? JSON.parse(raw) as RoomMembership : null;
+    } catch { return null; }
+  });
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
   const [currentRound, setCurrentRound] = useState<CurrentRound | null>(null);
   const [roomStatus, setRoomStatus] = useState<"waiting" | "playing" | "finished">("waiting");
@@ -18,7 +25,7 @@ export default function App() {
   const [answerYear, setAnswerYear] = useState(2000);
   const [answerArtist, setAnswerArtist] = useState("");
   const [answerTitle, setAnswerTitle] = useState("");
-  const [answerSubmitted, setAnswerSubmitted] = useState(false);
+  const [answerSubmitted, setAnswerSubmitted] = useState(false);\n  const [answerHydrated, setAnswerHydrated] = useState(false);
   const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
   const [displayCode, setDisplayCode] = useState("");
   const [displayConnectedCode, setDisplayConnectedCode] = useState("");
@@ -103,11 +110,46 @@ export default function App() {
   }, [view, displayConnectedCode]);
 
   useEffect(() => {
+    let active = true;
     setAnswerSubmitted(false);
+    setAnswerHydrated(false);
     setAnswerYear(2000);
     setAnswerArtist("");
     setAnswerTitle("");
-  }, [currentRound?.round_id]);
+    if (!room || !currentRound || currentRound.status !== "active" || room.role !== "player") {
+      setAnswerHydrated(true);
+      return;
+    }
+    getMyRoundAnswer(currentRound.round_id)
+      .then((answer) => {
+        if (!active) return;
+        const key = `rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`;
+        if (answer.submitted) {
+          setAnswerSubmitted(true);
+          setAnswerYear(answer.timeline_position ?? 2000);
+          setAnswerArtist(answer.guessed_artist ?? "");
+          setAnswerTitle(answer.guessed_title ?? "");
+          sessionStorage.removeItem(key);
+        } else {
+          const raw = sessionStorage.getItem(key);
+          if (raw) {
+            try {
+              const draft = JSON.parse(raw) as { year?: number; artist?: string; title?: string };
+              setAnswerYear(draft.year ?? 2000);
+              setAnswerArtist(draft.artist ?? "");
+              setAnswerTitle(draft.title ?? "");
+            } catch { sessionStorage.removeItem(key); }
+          }
+        }
+        setAnswerHydrated(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setRoomError(error instanceof Error ? error.message : "Неуспешно възстановяване на отговора.");
+        setAnswerHydrated(true);
+      });
+    return () => { active = false; };
+  }, [currentRound?.round_id, currentRound?.status, room?.game_id, room?.player_id, room?.role, authUserId]);
 
   async function startGame() {
     if (authStatus !== "ready") return;
@@ -340,11 +382,23 @@ export default function App() {
           <div className="eyebrow">РУНД {currentRound.round_number}</div>
           <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Постави песента на времевата линия и попълни каквото знаеш.</p></div>
           <label className="field">Година на издаване <strong>{answerYear}</strong>
-            <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => setAnswerYear(Number(e.target.value))} disabled={answerSubmitted}/>
+            <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => {
+              const year = Number(e.target.value);
+              setAnswerYear(year);
+              sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year, artist: answerArtist, title: answerTitle }));
+            }} disabled={answerSubmitted}/>
           </label>
-          <label className="field">Изпълнител<input value={answerArtist} onChange={e => setAnswerArtist(e.target.value)} placeholder="Кой изпълнява песента?" disabled={answerSubmitted}/></label>
-          <label className="field">Заглавие<input value={answerTitle} onChange={e => setAnswerTitle(e.target.value)} placeholder="Как се казва песента?" disabled={answerSubmitted}/></label>
-          <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy}>
+          <label className="field">Изпълнител<input value={answerArtist} onChange={e => {
+              const artist = e.target.value;
+              setAnswerArtist(artist);
+              sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year: answerYear, artist, title: answerTitle }));
+            }} placeholder="Кой изпълнява песента?" disabled={answerSubmitted}/></label>
+          <label className="field">Заглавие<input value={answerTitle} onChange={e => {
+              const title = e.target.value;
+              setAnswerTitle(title);
+              sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year: answerYear, artist: answerArtist, title }));
+            }} placeholder="Как се казва песента?" disabled={answerSubmitted}/></label>
+          <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy || !answerHydrated}>
             <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
           </button>
           {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай водещия да разкрие песента.</p>}
