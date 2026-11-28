@@ -370,7 +370,7 @@ export default function App() {
           </div>
         </section>}
       </section>
-    </main>}
+    </main> : null}
     <footer><span>РИТЪМ · ПРОТОТИП 0.1</span><span>{authStatus === "error" ? authError : "Създадено за музикални вечери ♫"}</span></footer>
   </div>;
 }
