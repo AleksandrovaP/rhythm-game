@@ -140,9 +140,19 @@ export default function App() {
         if (!active) return;
         if (answer.submitted) {
           setAnswerSubmitted(true);
+      sessionStorage.removeItem(`rhythm-draft-${currentRound.round_id}`);
           setAnswerYear(answer.timeline_position ?? 2000);
           setAnswerArtist(answer.guessed_artist ?? "");
           setAnswerTitle(answer.guessed_title ?? "");
+          sessionStorage.removeItem(`rhythm-draft-${currentRound.round_id}`);
+        } else {
+          const draft = sessionStorage.getItem(`rhythm-draft-${currentRound.round_id}`);
+          if (draft) {
+            const saved = JSON.parse(draft) as { year?: number; artist?: string; title?: string };
+            setAnswerYear(saved.year ?? 2000);
+            setAnswerArtist(saved.artist ?? "");
+            setAnswerTitle(saved.title ?? "");
+          }
         }
         setAnswerHydrated(true);
       })
@@ -405,10 +415,10 @@ export default function App() {
           <div className="eyebrow">РУНД {currentRound.round_number}</div>
           <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Постави песента на времевата линия и попълни каквото знаеш.</p></div>
           <label className="field">Година на издаване <strong>{answerYear}</strong>
-            <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => setAnswerYear(Number(e.target.value))} disabled={answerSubmitted}/>
+            <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => { const year = Number(e.target.value); setAnswerYear(year); sessionStorage.setItem(`rhythm-draft-${currentRound.round_id}`, JSON.stringify({ year, artist: answerArtist, title: answerTitle })); }} disabled={answerSubmitted}/>
           </label>
-          <label className="field">Изпълнител<input value={answerArtist} onChange={e => setAnswerArtist(e.target.value)} placeholder="Кой изпълнява песента?" disabled={answerSubmitted}/></label>
-          <label className="field">Заглавие<input value={answerTitle} onChange={e => setAnswerTitle(e.target.value)} placeholder="Как се казва песента?" disabled={answerSubmitted}/></label>
+          <label className="field">Изпълнител<input value={answerArtist} onChange={e => { const artist = e.target.value; setAnswerArtist(artist); sessionStorage.setItem(`rhythm-draft-${currentRound.round_id}`, JSON.stringify({ year: answerYear, artist, title: answerTitle })); }} placeholder="Кой изпълнява песента?" disabled={answerSubmitted}/></label>
+          <label className="field">Заглавие<input value={answerTitle} onChange={e => { const title = e.target.value; setAnswerTitle(title); sessionStorage.setItem(`rhythm-draft-${currentRound.round_id}`, JSON.stringify({ year: answerYear, artist: answerArtist, title })); }} placeholder="Как се казва песента?" disabled={answerSubmitted}/></label>
           <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy || !answerHydrated}>
             <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
           </button>
