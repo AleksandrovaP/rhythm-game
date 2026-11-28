@@ -75,8 +75,12 @@ export default function App() {
     };
     void refresh();
     const channel = subscribeToRoomPlayers(room.game_id, () => { void refresh(); });
+    // Poll as a fallback: Realtime events are RLS-filtered, so players may
+    // not receive events for other players' rows.
+    const pollId = window.setInterval(() => { void refresh(); }, 3000);
     return () => {
       active = false;
+      window.clearInterval(pollId);
       void channel.unsubscribe();
     };
   }, [room]);
