@@ -189,6 +189,7 @@ export default function App() {
     try {
       const membership = await joinGame(roomCodeInput, hostName);
       setRoom(membership);
+      sessionStorage.setItem("rhythm-room", JSON.stringify(membership));
       setView("lobby");
     } catch (error) {
       setRoomError(error instanceof Error ? error.message : "Неуспешно присъединяване към стаята.");
