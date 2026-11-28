@@ -165,3 +165,19 @@ export async function getDisplayState(roomCode: string): Promise<DisplayState> {
   if (error) throw error;
   return data as DisplayState;
 }
+
+
+export type MyRoundAnswer = {
+  submitted: boolean;
+  timeline_position?: number;
+  guessed_artist?: string | null;
+  guessed_title?: string | null;
+};
+
+export async function getMyRoundAnswer(roundId: string): Promise<MyRoundAnswer> {
+  const { data, error } = await supabase.rpc("get_my_round_answer", {
+    p_round_id: roundId,
+  });
+  if (error) throw error;
+  return data as MyRoundAnswer;
+}
