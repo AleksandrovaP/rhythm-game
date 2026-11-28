@@ -290,7 +290,10 @@ export default function App() {
         {room.role === "host" && <section className="panel-card">
           <div className="eyebrow">НАСТРОЙКИ НА ВОДЕЩИЯ</div>
           <h2>Показване на песента</h2>
-          <p className="microcopy">{hideHostSongDetails ? "Детайлите остават скрити за водещия през всички рундове. Играчите подават отговорите от своите устройства." : "Ако ще използваш това устройство като водещ, скрий детайлите преди да избереш първата песен."}</p>
+          <p className="microcopy">{hideHostSongDetails ? "Детайлите остават скрити за водещия през всички рундове. Играчите подават отговорите от своите устройства." : "Включи скриването преди да избереш първата песен, ако това устройство ще се използва само за управление."}</p>
+          <button className="secondary" onClick={() => setHideHostSongDetails((hidden) => !hidden)} aria-pressed={hideHostSongDetails}>
+            {hideHostSongDetails ? "Покажи детайлите на песента" : "Скрий детайлите на песента"}
+          </button>
         </section>}
         {roomStatus === "finished" && <section className="panel-card">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
@@ -310,9 +313,6 @@ export default function App() {
         </section>}
         {room.role === "host" && currentRound && <section className="panel-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · УПРАВЛЕНИЕ НА РУНДА</div>
-          <button className="secondary" onClick={() => setHideHostSongDetails((hidden) => !hidden)} aria-pressed={hideHostSongDetails}>
-            {hideHostSongDetails ? "Покажи детайлите на песента" : "Скрий детайлите на песента"}
-          </button>
           {hideHostSongDetails ? <>
             <h2>Детайлите на песента са скрити</h2>
             <p className="microcopy">Можеш да управляваш рунда от това устройство. Участниците подават отговорите от своите устройства.</p>
