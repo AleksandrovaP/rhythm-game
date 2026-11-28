@@ -41,6 +41,7 @@ export default function App() {
     return () => { active = false; };
   }, []);
   const [hostName, setHostName] = useState("Мария");
+  const [hideHostSongDetails, setHideHostSongDetails] = useState(false);
 
   useEffect(() => {
     if (!room) return;
@@ -303,11 +304,19 @@ export default function App() {
           </button>
         </section>}
         {room.role === "host" && currentRound && <section className="panel-card">
-          <div className="eyebrow">РУНД {currentRound.round_number} · САМО ЗА ВОДЕЩИЯ</div>
-          <h2>{currentRound.song_title}</h2>
-          <p>{currentRound.song_artist}{currentRound.release_year ? ` · ${currentRound.release_year}` : ""}</p>
-          {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>}
-          <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация преди разкриването.</p>
+          <div className="eyebrow">РУНД {currentRound.round_number} · УПРАВЛЕНИЕ НА РУНДА</div>
+          <button className="secondary" onClick={() => setHideHostSongDetails((hidden) => !hidden)} aria-pressed={hideHostSongDetails}>
+            {hideHostSongDetails ? "Покажи детайлите на песента" : "Скрий детайлите на песента"}
+          </button>
+          {hideHostSongDetails ? <>
+            <h2>Детайлите на песента са скрити</h2>
+            <p className="microcopy">Можеш да управляваш рунда от това устройство. Участниците подават отговорите от своите устройства.</p>
+          </> : <>
+            <h2>{currentRound.song_title}</h2>
+            <p>{currentRound.song_artist}{currentRound.release_year ? ` · ${currentRound.release_year}` : ""}</p>
+            {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>}
+            <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация преди разкриването.</p>
+          </>}
           {currentRound.status === "active" && <button className="primary big" onClick={handleRevealRound} disabled={roomBusy}>{roomBusy ? "Разкриване…" : "Разкрий песента"} <Check size={16}/></button>}
           {currentRound.status === "revealed" && <button className="primary big" onClick={handleNextRound} disabled={roomBusy}>{roomBusy ? "Подготовка…" : "Следващ рунд"} <Play size={16}/></button>}
           {roomError && <p className="error-note">{roomError}</p>}
