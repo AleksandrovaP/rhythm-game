@@ -76,9 +76,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   try {
     const token = await getAccessToken();
-    const query = [`track:${title}`, `artist:${artist}`, year ? `year:${year}` : ""]
-      .filter(Boolean)
-      .join(" ");
+    // Do not filter by year: Spotify's album release year may differ from the original single year.
+    const query = `track:${title} artist:${artist}`;
+
     const searchUrl = new URL("https://api.spotify.com/v1/search");
     searchUrl.searchParams.set("q", query);
     searchUrl.searchParams.set("type", "track");
