@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayersSpotify, getRoomStatus, getRoundAnswerStatusSpotify, joinGame, revealCurrentRoundSpotify, startGame as startRoomGame, submitRoundAnswerSpotify, subscribeToRoomPlayers, getSongCatalog, type CurrentRound, type RoomMembership, type RoomPlayer, type SongCatalogEntry, getDisplayState, type DisplayState } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 export default function App() {
@@ -41,7 +41,7 @@ export default function App() {
     return () => { active = false; };
   }, []);
   const [hostName, setHostName] = useState("Мария");
-  const [hideHostSongDetails, setHideHostSongDetails] = useState(false);
+  const [hideHostSongDetails] = useState(true);\n  const [songCatalog, setSongCatalog] = useState<SongCatalogEntry[]>([]);\n  const [songSearch, setSongSearch] = useState("");\n  const [selectedSongId, setSelectedSongId] = useState("");
 
   useEffect(() => {
     if (!room) return;
@@ -49,7 +49,7 @@ export default function App() {
     const refresh = async () => {
       try {
         const [list, status, activeRound] = await Promise.all([
-          getRoomPlayers(room.game_id),
+          getRoomPlayersSpotify(room.game_id),
           getRoomStatus(room.game_id),
           getCurrentRound(room.game_id),
         ]);
@@ -59,7 +59,7 @@ export default function App() {
           setCurrentRound(activeRound);
           if (room.role === "host" && activeRound) {
             try {
-              setAnswerStatus(await getRoundAnswerStatus(activeRound.round_id));
+              setAnswerStatus(await getRoundAnswerStatusSpotify(activeRound.round_id));
             } catch {
               setAnswerStatus(null);
             }
@@ -79,7 +79,7 @@ export default function App() {
       window.clearInterval(pollId);
       void channel.unsubscribe();
     };
-  }, [room]);
+  }, [room]);\n\n  useEffect(() => {\n    if (!room || room.role !== "host") return;\n    let active = true;\n    getSongCatalog()\n      .then((songs) => { if (active) setSongCatalog(songs); })\n      .catch((error: unknown) => { if (active) setRoomError(error instanceof Error ? error.message : "Неуспешно зареждане на каталога."); });\n    return () => { active = false; };\n  }, [room]);
   useEffect(() => {
     if (view !== "display" || !displayConnectedCode) return;
     let active = true;
@@ -166,11 +166,11 @@ export default function App() {
   }
 
   async function handleRevealRound() {
-    if (!room || room.role !== "host" || !currentRound || currentRound.status !== "active" || roomBusy) return;
+    if (!room || room.role !== "host" || !currentRound || currentRound.status !== "active" || !selectedSongId || roomBusy) return;
     setRoomBusy(true);
     setRoomError(null);
     try {
-      await revealCurrentRound(currentRound.round_id);
+      await revealCurrentRoundSpotify(currentRound.round_id, selectedSongId);\n      setSelectedSongId("");\n      setSongSearch("");
       setCurrentRound(await getCurrentRound(room.game_id));
       setRoomPlayers(await getRoomPlayers(room.game_id));
     } catch (error) {
@@ -201,7 +201,7 @@ export default function App() {
   }
 
   async function handleSubmitRoundAnswer() {
-    if (!room || room.role !== "player" || !currentRound || answerSubmitted || roomBusy) return;
+    if (!room || !currentRound || answerSubmitted || roomBusy) return;
     if (!answerArtist.trim() && !answerTitle.trim()) {
       setRoomError("Въведи поне изпълнител или заглавие.");
       return;
@@ -209,7 +209,7 @@ export default function App() {
     setRoomBusy(true);
     setRoomError(null);
     try {
-      await submitRoundAnswer(currentRound.round_id, answerYear, answerArtist.trim(), answerTitle.trim());
+      await submitRoundAnswerSpotify(currentRound.round_id, answerYear, answerArtist.trim(), answerTitle.trim());
       setAnswerSubmitted(true);
     } catch (error) {
       setRoomError(error instanceof Error ? error.message : "Неуспешно изпращане на отговора.");
@@ -288,12 +288,10 @@ export default function App() {
           {roomError && <p className="error-note">{roomError}</p>}
         </div>
         {room.role === "host" && <section className="panel-card">
-          <div className="eyebrow">НАСТРОЙКИ НА ВОДЕЩИЯ</div>
-          <h2>Показване на песента</h2>
-          <p className="microcopy">{hideHostSongDetails ? "Детайлите остават скрити за водещия през всички рундове. Играчите подават отговорите от своите устройства." : "Включи скриването преди да избереш първата песен, ако това устройство ще се използва само за управление."}</p>
-          <button className="secondary" onClick={() => setHideHostSongDetails((hidden) => !hidden)} aria-pressed={hideHostSongDetails}>
-            {hideHostSongDetails ? "Покажи детайлите на песента" : "Скрий детайлите на песента"}
-          </button>
+          <div className="eyebrow">SPOTIFY · СЛЯП РЕЖИМ</div>
+          <h2>И водещият играе</h2>
+          <p className="microcopy">На допълнителния телефон пусни Spotify плейлист с песните от каталога, включи Shuffle и остави екрана обърнат надолу. Всички заключват отговорите си, включително водещият. Едва след това водещият поглежда песента и я избира в приложението.</p>
+          <p className="microcopy">Съвет: използвай бутоните на колоната или слушалките за Next, без да гледаш дисплея.</p>
         </section>}
         {roomStatus === "finished" && <section className="panel-card">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
@@ -306,14 +304,14 @@ export default function App() {
         </button>}
         {room.role === "host" && roomStatus === "playing" && !currentRound && <section className="panel-card">
           <h2>Готови ли сте за първия рунд?</h2>
-          <p className="muted">Ще бъде избрана песен от тестовия каталог. Само ти ще виждаш заглавието и изпълнителя.</p>
+          <p className="muted">Ще започне рундът. Не гледай допълнителния телефон, докато всички не заключат отговорите си.</p>
           <button className="primary big" onClick={handleCreateFirstRound} disabled={roomBusy}>
             {roomBusy ? "Подготовка…" : "Избери първа песен"} <Play size={16}/>
           </button>
         </section>}
         {room.role === "host" && currentRound && <section className="panel-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · УПРАВЛЕНИЕ НА РУНДА</div>
-          {hideHostSongDetails ? <>
+          {hideHostSongDetails && currentRound.status === "active" ? <>
             <h2>Детайлите на песента са скрити</h2>
             <p className="microcopy">Можеш да управляваш рунда от това устройство. Участниците подават отговорите от своите устройства.</p>
           </> : <>
@@ -322,7 +320,24 @@ export default function App() {
             {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>}
             <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация преди разкриването.</p>
           </>}
-          {currentRound.status === "active" && <button className="primary big" onClick={handleRevealRound} disabled={roomBusy}>{roomBusy ? "Разкриване…" : "Разкрий песента"} <Check size={16}/></button>}
+          {currentRound.status === "active" && <>
+            <p className="microcopy">{answerStatus && answerStatus.submitted < answerStatus.total ? `Изчакай всички да заключат отговорите си: ${answerStatus.submitted}/${answerStatus.total}.` : "Всички отговори са заключени. Потърси песента, която се възпроизвежда в Spotify."}</p>
+            {answerStatus && answerStatus.submitted === answerStatus.total && <>
+              <label className="field">Намери песента в каталога
+                <input value={songSearch} onChange={e => { setSongSearch(e.target.value); setSelectedSongId(""); }} placeholder="Заглавие или изпълнител…" />
+              </label>
+              <div className="song-search-results">
+                {songCatalog.filter(song => {
+                  const q = songSearch.trim().toLocaleLowerCase();
+                  return q.length > 0 && `${song.title} ${song.artist}`.toLocaleLowerCase().includes(q);
+                }).slice(0, 8).map(song => <button type="button" className={selectedSongId === song.id ? "secondary selected" : "secondary"} key={song.id} onClick={() => setSelectedSongId(song.id)}>
+                  {song.title} — {song.artist}{song.release_year ? ` · ${song.release_year}` : ""}
+                </button>)}
+              </div>
+              {selectedSongId && <p className="success-note">Избрана песен: {songCatalog.find(song => song.id === selectedSongId)?.title}</p>}
+              <button className="primary big" onClick={handleRevealRound} disabled={roomBusy || !selectedSongId}>{roomBusy ? "Проверка…" : "Потвърди песента и разкрий"} <Check size={16}/></button>
+            </>}
+          </>}
           {currentRound.status === "revealed" && <button className="primary big" onClick={handleNextRound} disabled={roomBusy}>{roomBusy ? "Подготовка…" : "Следващ рунд"} <Play size={16}/></button>}
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
@@ -331,12 +346,12 @@ export default function App() {
           <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
           <p className="muted">Броят се обновява автоматично, докато играчите заключват отговорите.</p>
         </section>}
-        {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
+        {(room.role === "player" || room.role === "host") && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · РАЗКРИТ</div>
           <div className="mystery"><div className="eyebrow">ПЕСЕНТА БЕШЕ</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
           <p className="muted">Изчакай водещия да започне следващия рунд.</p>
         </section>}
-        {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card">
+        {(room.role === "player" || room.role === "host") && currentRound && currentRound.status === "active" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number}</div>
           <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Постави песента на времевата линия и попълни каквото знаеш.</p></div>
           <label className="field">Година на издаване <strong>{answerYear}</strong>
@@ -347,7 +362,7 @@ export default function App() {
           <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy}>
             <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
           </button>
-          {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай водещия да разкрие песента.</p>}
+          {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай всички да приключат.</p>}
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
         {room.role === "player" && !currentRound && <p className="microcopy">{roomStatus !== "playing" ? "Бутонът за старт е достъпен само за водещия." : "Играта е стартирана. Изчакваме водещия да избере песен…"}</p>}
