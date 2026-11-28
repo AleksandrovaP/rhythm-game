@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState, type MyRoundAnswer } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 function spotifyPlayHref(round: CurrentRound): string {
@@ -39,6 +39,7 @@ export default function App() {
   const [answerSubmitted, setAnswerSubmitted] = useState(false);
   const [answerHydrated, setAnswerHydrated] = useState(false);
   const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
+  const [myRoundAnswer, setMyRoundAnswer] = useState<MyRoundAnswer | null>(null);
   const [displayCode, setDisplayCode] = useState("");
   const [displayConnectedCode, setDisplayConnectedCode] = useState("");
   const [displayState, setDisplayState] = useState<DisplayState | null>(null);
@@ -128,7 +129,8 @@ export default function App() {
     setAnswerYear(2000);
     setAnswerArtist("");
     setAnswerTitle("");
-    if (!room || !currentRound || currentRound.status !== "active" || room.role !== "player") {
+    setMyRoundAnswer(null);
+    if (!room || !currentRound || room.role !== "player") {
       setAnswerHydrated(true);
       return;
     }
@@ -141,8 +143,9 @@ export default function App() {
           setAnswerYear(answer.timeline_position ?? 2000);
           setAnswerArtist(answer.guessed_artist ?? "");
           setAnswerTitle(answer.guessed_title ?? "");
+          if (currentRound.status === "revealed") setMyRoundAnswer(answer);
           sessionStorage.removeItem(key);
-        } else {
+        } else if (currentRound.status === "active") {
           const raw = sessionStorage.getItem(key);
           if (raw) {
             try {
@@ -404,9 +407,18 @@ export default function App() {
           <p className="muted">Броят се обновява автоматично, докато играчите заключват отговорите.</p>
         </section>}
         {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
-          <div className="eyebrow">РУНД {currentRound.round_number} · РАЗКРИТ</div>
-          <div className="mystery"><div className="eyebrow">ПЕСЕНТА БЕШЕ</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
-          <p className="muted">Изчакай водещия да започне следващия рунд.</p>
+          <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
+          <div className="mystery"><div className="eyebrow">ВЕРНИЯТ ОТГОВОР</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
+          <div className="round-result">
+            <div className="round-result-heading"><div><div className="eyebrow">ТВОЯТ РЕЗУЛТАТ</div><h2>{myRoundAnswer ? `+${myRoundAnswer.score ?? 0} точки` : "0 точки"}</h2></div><span className="round-result-total">/ 5</span></div>
+            {myRoundAnswer?.submitted ? <>
+              <div className="score-line"><span>Десетилетие ({myRoundAnswer.timeline_position})</span><b>+{myRoundAnswer.decade_points ?? 0}</b></div>
+              <div className="score-line"><span>Точна година</span><b>+{myRoundAnswer.exact_year_points ?? 0}</b></div>
+              <div className="score-line"><span>Изпълнител</span><b>+{myRoundAnswer.artist_points ?? 0}</b></div>
+              <div className="score-line"><span>Заглавие</span><b>+{myRoundAnswer.title_points ?? 0}</b></div>
+            </> : <p className="muted">{answerHydrated ? "Не е намерен изпратен отговор за този рунд." : "Зареждаме резултата ти…"}</p>}
+          </div>
+          <p className="muted">Класирането се обновява автоматично. Изчакай водещия да започне следващия рунд.</p>
         </section>}
         {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number}</div>
