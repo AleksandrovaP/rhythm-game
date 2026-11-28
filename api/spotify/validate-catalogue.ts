@@ -105,18 +105,37 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 20) {
     return res.status(400).send("Use offset >= 0 and limit between 1 and 20.");
   }
-  const supabaseUrl = process.env.VITE_SUPABASE_URL;
-  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (!supabaseUrl || !supabaseKey) return res.status(500).send("Supabase public API configuration is missing.");
+  const supplied = read("songs");
   try {
-    const songsUrl = new URL("/rest/v1/songs", supabaseUrl);
-    songsUrl.searchParams.set("select", "id,title,artist,release_year,spotify_url");
-    songsUrl.searchParams.set("order", "artist.asc,title.asc");
-    songsUrl.searchParams.set("offset", String(offset));
-    songsUrl.searchParams.set("limit", String(limit));
-    const songsResponse = await fetch(songsUrl, { headers: { apikey: supabaseKey } });
-    if (!songsResponse.ok) return res.status(502).send(`Could not read catalogue (${songsResponse.status}).`);
-    const songs = await songsResponse.json() as Song[];
+    let songs: Song[];
+    if (supplied) {
+      const parsed = JSON.parse(supplied) as Array<Partial<Song>>;
+      if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 10) {
+        return res.status(400).send("Provide 1 to 10 songs in the songs query parameter.");
+      }
+      songs = parsed.map((song, index) => ({
+        id: String(song.id ?? index),
+        title: String(song.title ?? "").trim(),
+        artist: String(song.artist ?? "").trim(),
+        release_year: Number(song.release_year ?? 0),
+        spotify_url: null,
+      }));
+      if (songs.some((song) => !song.title || !song.artist || song.title.length > 180 || song.artist.length > 180)) {
+        return res.status(400).send("Every song needs a valid title and artist.");
+      }
+    } else {
+      const supabaseUrl = process.env.VITE_SUPABASE_URL;
+      const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      if (!supabaseUrl || !supabaseKey) return res.status(500).send("Supabase public API configuration is missing.");
+      const songsUrl = new URL("/rest/v1/songs", supabaseUrl);
+      songsUrl.searchParams.set("select", "id,title,artist,release_year,spotify_url");
+      songsUrl.searchParams.set("order", "artist.asc,title.asc");
+      songsUrl.searchParams.set("offset", String(offset));
+      songsUrl.searchParams.set("limit", String(limit));
+      const songsResponse = await fetch(songsUrl, { headers: { apikey: supabaseKey } });
+      if (!songsResponse.ok) return res.status(502).send(`Could not read catalogue (${songsResponse.status}).`);
+      songs = await songsResponse.json() as Song[];
+    }
     const token = await getAccessToken();
     const results = [];
     for (const song of songs) results.push(await resolveSong(song, token));
