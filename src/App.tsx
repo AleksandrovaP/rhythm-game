@@ -41,7 +41,10 @@ export default function App() {
     return () => { active = false; };
   }, []);
   const [hostName, setHostName] = useState("Мария");
-  const [hideHostSongDetails] = useState(true);\n  const [songCatalog, setSongCatalog] = useState<SongCatalogEntry[]>([]);\n  const [songSearch, setSongSearch] = useState("");\n  const [selectedSongId, setSelectedSongId] = useState("");
+  const [hideHostSongDetails] = useState(true);
+  const [songCatalog, setSongCatalog] = useState<SongCatalogEntry[]>([]);
+  const [songSearch, setSongSearch] = useState("");
+  const [selectedSongId, setSelectedSongId] = useState("");
 
   useEffect(() => {
     if (!room) return;
@@ -79,7 +82,16 @@ export default function App() {
       window.clearInterval(pollId);
       void channel.unsubscribe();
     };
-  }, [room]);\n\n  useEffect(() => {\n    if (!room || room.role !== "host") return;\n    let active = true;\n    getSongCatalog()\n      .then((songs) => { if (active) setSongCatalog(songs); })\n      .catch((error: unknown) => { if (active) setRoomError(error instanceof Error ? error.message : "Неуспешно зареждане на каталога."); });\n    return () => { active = false; };\n  }, [room]);
+  }, [room]);
+
+  useEffect(() => {
+    if (!room || room.role !== "host") return;
+    let active = true;
+    getSongCatalog()
+      .then((songs) => { if (active) setSongCatalog(songs); })
+      .catch((error: unknown) => { if (active) setRoomError(error instanceof Error ? error.message : "Неуспешно зареждане на каталога."); });
+    return () => { active = false; };
+  }, [room]);
   useEffect(() => {
     if (view !== "display" || !displayConnectedCode) return;
     let active = true;
@@ -170,7 +182,9 @@ export default function App() {
     setRoomBusy(true);
     setRoomError(null);
     try {
-      await revealCurrentRoundSpotify(currentRound.round_id, selectedSongId);\n      setSelectedSongId("");\n      setSongSearch("");
+      await revealCurrentRoundSpotify(currentRound.round_id, selectedSongId);
+      setSelectedSongId("");
+      setSongSearch("");
       setCurrentRound(await getCurrentRound(room.game_id));
       setRoomPlayers(await getRoomPlayers(room.game_id));
     } catch (error) {
@@ -343,7 +357,7 @@ export default function App() {
         </section>}
         {room.role === "host" && currentRound && <section className="panel-card answer-progress">
           <div className="eyebrow">ОТГОВОРИ</div>
-          <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
+          <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} участници` : "Проверка на отговорите…"}</h2>
           <p className="muted">Броят се обновява автоматично, докато играчите заключват отговорите.</p>
         </section>}
         {(room.role === "player" || room.role === "host") && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
