@@ -72,7 +72,7 @@ async function resolveSong(song: Song, token: string) {
     searchUrl.searchParams.set("limit", "10");
     searchUrl.searchParams.set("market", "BG");
     const response = await fetch(searchUrl, { headers: { Authorization: `Bearer ${token}` } });
-    if (response.status === 429) return { id: song.id, title: song.title, artist: song.artist, status: "rate_limited" };
+    if (response.status === 429) return { id: song.id, title: song.title, artist: song.artist, status: "rate_limited", retry_after: response.headers.get("Retry-After"), details: (await response.text()).slice(0, 500) };
     if (!response.ok) return { id: song.id, title: song.title, artist: song.artist, status: "spotify_error", http_status: response.status, details: (await response.text()).slice(0, 300) };
     const payload = await response.json() as { tracks?: { items?: Track[] } };
     matches = (payload.tracks?.items ?? []).filter((track) => {
