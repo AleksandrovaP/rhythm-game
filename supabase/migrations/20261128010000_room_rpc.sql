@@ -23,7 +23,7 @@ BEGIN
   END IF;
 
   LOOP
-    v_room_code := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 6));
+    v_room_code := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
     PERFORM pg_advisory_xact_lock(hashtext(v_room_code));
     EXIT WHEN NOT EXISTS (
       SELECT 1 FROM public.games WHERE room_code = v_room_code
