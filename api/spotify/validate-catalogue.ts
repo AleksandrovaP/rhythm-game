@@ -59,24 +59,31 @@ function isLikelyStudio(track: Track, requestedTitle: string): boolean {
 }
 
 async function resolveSong(song: Song, token: string) {
-  const searchUrl = new URL("https://api.spotify.com/v1/search");
-  searchUrl.searchParams.set("q", `track:${song.title}`);
-  searchUrl.searchParams.set("type", "track");
-  searchUrl.searchParams.set("limit", "10");
-  searchUrl.searchParams.set("market", "BG");
-  const response = await fetch(searchUrl, { headers: { Authorization: `Bearer ${token}` } });
-  if (response.status === 429) return { id: song.id, title: song.title, artist: song.artist, status: "rate_limited" };
-  if (!response.ok) return { id: song.id, title: song.title, artist: song.artist, status: "spotify_error", http_status: response.status, details: (await response.text()).slice(0, 300) };
-  const payload = await response.json() as { tracks?: { items?: Track[] } };
   const wantedTitle = normalize(song.title);
   const wantedArtist = primaryArtist(song.artist);
-  const matches = (payload.tracks?.items ?? []).filter((track) => {
-    if (normalize(track.name) !== wantedTitle || !isLikelyStudio(track, wantedTitle)) return false;
-    return track.artists.some((artist) => {
-      const actual = normalize(artist.name);
-      return actual === wantedArtist || wantedArtist === actual;
+  const wantedLead = wantedArtist.includes("&") && !wantedArtist.includes(",")
+    ? wantedArtist.split("&")[0].trim()
+    : wantedArtist;
+  let matches: Track[] = [];
+  for (const query of [`track:${song.title} artist:${wantedLead}`, `track:${song.title}`]) {
+    const searchUrl = new URL("https://api.spotify.com/v1/search");
+    searchUrl.searchParams.set("q", query);
+    searchUrl.searchParams.set("type", "track");
+    searchUrl.searchParams.set("limit", "10");
+    searchUrl.searchParams.set("market", "BG");
+    const response = await fetch(searchUrl, { headers: { Authorization: `Bearer ${token}` } });
+    if (response.status === 429) return { id: song.id, title: song.title, artist: song.artist, status: "rate_limited" };
+    if (!response.ok) return { id: song.id, title: song.title, artist: song.artist, status: "spotify_error", http_status: response.status, details: (await response.text()).slice(0, 300) };
+    const payload = await response.json() as { tracks?: { items?: Track[] } };
+    matches = (payload.tracks?.items ?? []).filter((track) => {
+      if (normalize(track.name) !== wantedTitle || !isLikelyStudio(track, wantedTitle)) return false;
+      return track.artists.some((artist) => {
+        const actual = normalize(artist.name);
+        return actual === wantedArtist || actual === wantedLead;
+      });
     });
-  });
+    if (matches.length) break;
+  }
   if (!matches.length) return { id: song.id, title: song.title, artist: song.artist, status: "no_exact_match" };
   matches.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
   const selected = matches[0];
@@ -93,7 +100,6 @@ async function resolveSong(song: Song, token: string) {
     })),
   };
 }
-
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET") return res.status(405).send("Method not allowed");
