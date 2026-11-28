@@ -287,6 +287,11 @@ export default function App() {
           {roomPlayers.length === 0 && <p className="muted">Зареждане на играчите…</p>}
           {roomError && <p className="error-note">{roomError}</p>}
         </div>
+        {room.role === "host" && <section className="panel-card">
+          <div className="eyebrow">НАСТРОЙКИ НА ВОДЕЩИЯ</div>
+          <h2>Показване на песента</h2>
+          <p className="microcopy">{hideHostSongDetails ? "Детайлите ще останат скрити и през следващите рундове." : "По подразбиране водещият вижда заглавието, изпълнителя и годината."}</p>
+        </section>}
         {roomStatus === "finished" && <section className="panel-card">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
           <h2>Браво! Всички налични песни са изиграни.</h2>
