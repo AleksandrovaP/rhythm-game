@@ -8,6 +8,16 @@ export type RoomMembership = {
   role: "host" | "player";
 };
 
+export type CurrentRound = {
+  round_id: string;
+  round_number: number;
+  status: string;
+  song_title?: string;
+  song_artist?: string;
+  release_year?: number | null;
+  spotify_url?: string | null;
+};
+
 export type RoomPlayer = {
   id: string;
   nickname: string;
@@ -40,6 +50,22 @@ export async function startGame(gameId: string): Promise<void> {
     p_game_id: gameId,
   });
   if (error) throw error;
+}
+
+export async function createFirstRound(gameId: string): Promise<CurrentRound> {
+  const { data, error } = await supabase.rpc("create_first_round", {
+    p_game_id: gameId,
+  });
+  if (error) throw error;
+  return data as CurrentRound;
+}
+
+export async function getCurrentRound(gameId: string): Promise<CurrentRound | null> {
+  const { data, error } = await supabase.rpc("get_current_round", {
+    p_game_id: gameId,
+  });
+  if (error) throw error;
+  return data as CurrentRound | null;
 }
 
 export async function getRoomStatus(
