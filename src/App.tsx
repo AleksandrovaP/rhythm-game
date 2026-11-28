@@ -412,10 +412,9 @@ export default function App() {
           <div className="round-result">
             <div className="round-result-heading"><div><div className="eyebrow">ТВОЯТ РЕЗУЛТАТ</div><h2>{myRoundAnswer ? `+${myRoundAnswer.score ?? 0} точки` : "0 точки"}</h2></div><span className="round-result-total">/ 5</span></div>
             {myRoundAnswer?.submitted ? <>
-              <div className="score-line"><span>Десетилетие ({myRoundAnswer.timeline_position})</span><b>+{myRoundAnswer.decade_points ?? 0}</b></div>
-              <div className="score-line"><span>Точна година</span><b>+{myRoundAnswer.exact_year_points ?? 0}</b></div>
-              <div className="score-line"><span>Изпълнител</span><b>+{myRoundAnswer.artist_points ?? 0}</b></div>
-              <div className="score-line"><span>Заглавие</span><b>+{myRoundAnswer.title_points ?? 0}</b></div>
+              <div className="score-line"><span>Година · {myRoundAnswer.timeline_position ?? "—"}</span><b>+{(myRoundAnswer.decade_points ?? 0) + (myRoundAnswer.exact_year_points ?? 0)}</b></div>
+              <div className="score-line"><span>Изпълнител · {myRoundAnswer.guessed_artist || "—"}</span><b>+{myRoundAnswer.artist_points ?? 0}</b></div>
+              <div className="score-line"><span>Заглавие · {myRoundAnswer.guessed_title || "—"}</span><b>+{myRoundAnswer.title_points ?? 0}</b></div>
             </> : <p className="muted">{answerHydrated ? "Не е намерен изпратен отговор за този рунд." : "Зареждаме резултата ти…"}</p>}
           </div>
           <p className="muted">Класирането се обновява автоматично. Изчакай водещия да започне следващия рунд.</p>
