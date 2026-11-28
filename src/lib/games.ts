@@ -180,6 +180,11 @@ export type MyRoundAnswer = {
   timeline_position?: number;
   guessed_artist?: string | null;
   guessed_title?: string | null;
+  score?: number;
+  decade_points?: number;
+  exact_year_points?: number;
+  artist_points?: number;
+  title_points?: number;
 };
 
 export async function getMyRoundAnswer(roundId: string): Promise<MyRoundAnswer> {
