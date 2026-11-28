@@ -25,7 +25,8 @@ export default function App() {
   const [answerYear, setAnswerYear] = useState(2000);
   const [answerArtist, setAnswerArtist] = useState("");
   const [answerTitle, setAnswerTitle] = useState("");
-  const [answerSubmitted, setAnswerSubmitted] = useState(false);\n  const [answerHydrated, setAnswerHydrated] = useState(false);
+  const [answerSubmitted, setAnswerSubmitted] = useState(false);
+  const [answerHydrated, setAnswerHydrated] = useState(false);
   const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
   const [displayCode, setDisplayCode] = useState("");
   const [displayConnectedCode, setDisplayConnectedCode] = useState("");
