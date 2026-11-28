@@ -36,11 +36,9 @@ export async function joinGame(
 }
 
 export async function getRoomPlayers(gameId: string): Promise<RoomPlayer[]> {
-  const { data, error } = await supabase
-    .from("players")
-    .select("id, nickname, score, joined_at")
-    .eq("game_id", gameId)
-    .order("joined_at", { ascending: true });
+  const { data, error } = await supabase.rpc("get_room_players", {
+    p_game_id: gameId,
+  });
   if (error) throw error;
   return (data ?? []) as RoomPlayer[];
 }
