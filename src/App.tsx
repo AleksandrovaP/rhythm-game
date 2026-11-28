@@ -21,12 +21,6 @@ const songs: Song[] = [
   { title: "Uptown Funk", artist: "Mark Ronson feat. Bruno Mars", year: 2014, spotify: "https://open.spotify.com/search/Uptown%20Funk" }
 ];
 
-const initialPlayers: Player[] = [
-  { id: 1, name: "Мария", score: 0, ready: false, answer: "" },
-  { id: 2, name: "Иван", score: 0, ready: false, answer: "" },
-  { id: 3, name: "Петър", score: 0, ready: false, answer: "" }
-];
-
 export default function App() {
   const [view, setView] = useState<"home" | "lobby" | "host" | "player" | "display">("home");
   const [authStatus, setAuthStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -60,7 +54,7 @@ export default function App() {
       });
     return () => { active = false; };
   }, []);
-  const [players, setPlayers] = useState(initialPlayers);
+  const [players, setPlayers] = useState<Player[]>([]);
   const [round, setRound] = useState(0);
   const [songIndex, setSongIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -219,13 +213,13 @@ export default function App() {
     setPlayers((list) => list.map((p) => p.ready && p.answer.trim().toLocaleLowerCase("bg") === song.title.toLocaleLowerCase("bg") ? { ...p, score: p.score + 1 } : p));
   }
   function reset() {
-    leaveRoom(); setPlayers(initialPlayers); setRound(0); setSongIndex(0); setRevealed(false); setAnswer("");
+    leaveRoom(); setPlayers([]); setRound(0); setSongIndex(0); setRevealed(false); setAnswer("");
   }
 
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><Music2 size={20}/></span><strong>РИТЪМ</strong><small>музикална игра</small></div>
-      <div className="top-actions"><span className="room-pill">ДЕМО СТАЯ <b>4821</b></span><span className="room-pill" title={authError ?? (authUserId ? `Потребител: ${authUserId}` : "Свързване със Supabase")}><b>{authStatus === "loading" ? "Свързване…" : authStatus === "ready" ? `Свързано · ${authUserId?.slice(0, 8)}` : "Грешка във връзката"}</b></span><button className="ghost small" onClick={reset}><RotateCcw size={14}/> Нова игра</button></div>
+      <div className="top-actions">{room ? <span className="room-pill">СТАЯ <b>{room.room_code}</b></span> : <span className="room-pill">НЯМА АКТИВНА СТАЯ</span>}<span className="room-pill" title={authError ?? (authUserId ? `Потребител: ${authUserId}` : "Свързване със Supabase")}><b>{authStatus === "loading" ? "Свързване…" : authStatus === "ready" ? `Свързано · ${authUserId?.slice(0, 8)}` : "Грешка във връзката"}</b></span><button className="ghost small" onClick={reset}><RotateCcw size={14}/> Нова игра</button></div>
     </header>
 
     {view === "home" ? <main className="home-layout">
@@ -310,7 +304,7 @@ export default function App() {
         <div className="page-title"><div><div className="eyebrow">СТАЯ 4821 · РУНД {round + 1}</div><h1>{view === "host" ? "Управление на играта" : view === "player" ? "Твоят отговор" : "Голям екран"}</h1></div><span className="live-tag">● ДЕМО</span></div>
         {view === "host" && <div className="host-grid">
           <section className="panel-card"><div className="eyebrow">ТЕКУЩА ПЕСЕН</div><div className="song-art"><Music2 size={48}/></div>
-            {revealed ? <><h2>{song.title}</h2><p>{song.artist} · {song.year}</p></> : <><h2>Тайната песен</h2><p>Пусни песента и изчакай отговорите.</p></>}
+            <><h2>{song.title}</h2><p>{song.artist} · {song.year}</p></>
             <a className="spotify-link" href={song.spotify} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>
             <div className="host-buttons"><button className="primary" onClick={nextSong}><Play size={15}/> Следваща песен</button><button className="secondary" onClick={reveal} disabled={revealed}>Разкрий отговора</button></div>
             <p className="microcopy">Spotify не стартира автоматично. Host пуска музиката ръчно.</p>
