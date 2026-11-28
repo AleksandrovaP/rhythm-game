@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 function spotifyPlayHref(round: CurrentRound): string {
@@ -374,16 +374,28 @@ export default function App() {
           {hideHostSongDetails ? <>
             <h2>Детайлите на песента са скрити</h2>
             <p className="microcopy">Можеш да пуснеш песента, без заглавието и изпълнителят да се показват тук.</p>
-            {currentRound.spotify_url && <a className="spotify-link" href={spotifyPlayHref(currentRound)} target="_blank" rel="noreferrer">Пусни песента в Spotify ↗</a>}
+            {currentRound.spotify_url && <a className="spotify-link" href={spotifyPlayHref(currentRound)} target="_blank" rel="noreferrer" onClick={() => {
+              void markRoundSpotifyOpened(currentRound.round_id)
+                .then(() => setCurrentRound((round) => round?.round_id === currentRound.round_id ? { ...round, spotify_opened_at: round.spotify_opened_at ?? new Date().toISOString() } : round))
+                .catch((error: unknown) => setRoomError(error instanceof Error ? error.message : "Неуспешно отбелязване на отварянето в Spotify."));
+            }}>Пусни песента в Spotify ↗</a>}
             <p className="microcopy">Имай предвид, че Spotify може да покаже заглавието при отваряне на резултатите.</p>
           </> : <>
             <h2>{currentRound.song_title}</h2>
             <p>{currentRound.song_artist}{currentRound.release_year ? ` · ${currentRound.release_year}` : ""}</p>
-            {currentRound.spotify_url && <a className="spotify-link" href={spotifyPlayHref(currentRound)} target="_blank" rel="noreferrer">Пусни песента в Spotify ↗</a>}
+            {currentRound.spotify_url && <a className="spotify-link" href={spotifyPlayHref(currentRound)} target="_blank" rel="noreferrer" onClick={() => {
+              void markRoundSpotifyOpened(currentRound.round_id)
+                .then(() => setCurrentRound((round) => round?.round_id === currentRound.round_id ? { ...round, spotify_opened_at: round.spotify_opened_at ?? new Date().toISOString() } : round))
+                .catch((error: unknown) => setRoomError(error instanceof Error ? error.message : "Неуспешно отбелязване на отварянето в Spotify."));
+            }}>Пусни песента в Spotify ↗</a>}
             <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация преди разкриването.</p>
           </>}
           {currentRound.status === "active" && <button className="primary big" onClick={handleRevealRound} disabled={roomBusy}>{roomBusy ? "Разкриване…" : "Разкрий песента"} <Check size={16}/></button>}
-          {currentRound.status === "revealed" && <button className="primary big" onClick={handleNextRound} disabled={roomBusy}>{roomBusy ? "Подготовка…" : "Следващ рунд"} <Play size={16}/></button>}
+          {currentRound.status === "revealed" && <>
+            {!currentRound.spotify_opened_at && <p className="microcopy">Първо отвори песента в Spotify, за да отключиш следващия рунд.</p>}
+            {currentRound.spotify_opened_at && <p className="success-note">Песента е отворена в Spotify. Можеш да продължиш.</p>}
+            <button className="primary big" onClick={handleNextRound} disabled={roomBusy || !currentRound.spotify_opened_at}>{roomBusy ? "Подготовка…" : "Следващ рунд"} <Play size={16}/></button>
+          </>}
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
         {room.role === "host" && currentRound && <section className="panel-card answer-progress">
