@@ -417,7 +417,12 @@ export default function App() {
               <div className="score-line"><span>Заглавие · {myRoundAnswer.guessed_title || "—"}</span><b>+{myRoundAnswer.title_points ?? 0}</b></div>
             </> : <p className="muted">{answerHydrated ? "Не е намерен изпратен отговор за този рунд." : "Зареждаме резултата ти…"}</p>}
           </div>
+          <div className="round-result">
+            <div className="eyebrow">ТЕКУЩО КЛАСИРАНЕ</div>
+            {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}{player.id === room.player_id ? " · ти" : ""}</b><span>{player.score} т.</span></div>)}
+          </div>
           <p className="muted">Класирането се обновява автоматично. Изчакай водещия да започне следващия рунд.</p>
+          {roomError && <p className="error-note">{roomError}</p>}
         </section>}
         {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number}</div>
