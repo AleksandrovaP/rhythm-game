@@ -165,3 +165,65 @@ export async function getDisplayState(roomCode: string): Promise<DisplayState> {
   if (error) throw error;
   return data as DisplayState;
 }
+
+
+export type SongCatalogEntry = {
+  id: string;
+  title: string;
+  artist: string;
+  release_year: number | null;
+  spotify_url: string | null;
+};
+
+export async function getSongCatalog(): Promise<SongCatalogEntry[]> {
+  const { data, error } = await supabase
+    .from("songs")
+    .select("id,title,artist,release_year,spotify_url")
+    .order("title", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as SongCatalogEntry[];
+}
+
+export async function getRoomPlayersSpotify(gameId: string): Promise<RoomPlayer[]> {
+  const { data, error } = await supabase.rpc("get_room_players_spotify", {
+    p_game_id: gameId,
+  });
+  if (error) throw error;
+  return (data ?? []) as RoomPlayer[];
+}
+
+export async function getRoundAnswerStatusSpotify(
+  roundId: string,
+): Promise<{ submitted: number; total: number }> {
+  const { data, error } = await supabase.rpc("get_round_answer_status_spotify", {
+    p_round_id: roundId,
+  });
+  if (error) throw error;
+  return data as { submitted: number; total: number };
+}
+
+export async function submitRoundAnswerSpotify(
+  roundId: string,
+  year: number,
+  artist: string,
+  title: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("submit_round_answer_spotify", {
+    p_round_id: roundId,
+    p_timeline_position: year,
+    p_guessed_artist: artist,
+    p_guessed_title: title,
+  });
+  if (error) throw error;
+}
+
+export async function revealCurrentRoundSpotify(
+  roundId: string,
+  songId: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("reveal_current_round_spotify", {
+    p_round_id: roundId,
+    p_song_id: songId,
+  });
+  if (error) throw error;
+}
