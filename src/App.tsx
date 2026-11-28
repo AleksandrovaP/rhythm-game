@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createGame, getRoomPlayers, joinGame, subscribeToRoomPlayers, type RoomMembership, type RoomPlayer } from "./lib/games";
+import { createGame, getRoomPlayers, getRoomStatus, joinGame, startGame as startRoomGame, subscribeToRoomPlayers, type RoomMembership, type RoomPlayer } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 type Song = { title: string; artist: string; year: number; spotify: string };
@@ -34,6 +34,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [room, setRoom] = useState<RoomMembership | null>(null);
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
+  const [roomStatus, setRoomStatus] = useState<"waiting" | "playing" | "finished">("waiting");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [roomError, setRoomError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
@@ -67,8 +68,14 @@ export default function App() {
     let active = true;
     const refresh = async () => {
       try {
-        const list = await getRoomPlayers(room.game_id);
-        if (active) setRoomPlayers(list);
+        const [list, status] = await Promise.all([
+          getRoomPlayers(room.game_id),
+          getRoomStatus(room.game_id),
+        ]);
+        if (active) {
+          setRoomPlayers(list);
+          setRoomStatus(status);
+        }
       } catch (error) {
         if (active) setRoomError(error instanceof Error ? error.message : "Неуспешно зареждане на играчите.");
       }
@@ -77,7 +84,7 @@ export default function App() {
     const channel = subscribeToRoomPlayers(room.game_id, () => { void refresh(); });
     // Poll as a fallback: Realtime events are RLS-filtered, so players may
     // not receive events for other players' rows.
-    const pollId = window.setInterval(() => { void refresh(); }, 3000);
+    const pollId = window.setInterval(() => { void refresh(); }, 2000);
     return () => {
       active = false;
       window.clearInterval(pollId);
@@ -117,9 +124,24 @@ export default function App() {
     }
   }
 
+  async function handleStartRoomGame() {
+    if (!room || room.role !== "host" || roomBusy || roomStatus !== "waiting") return;
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      await startRoomGame(room.game_id);
+      setRoomStatus("playing");
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно стартиране на играта.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
   function leaveRoom() {
     setRoom(null);
     setRoomPlayers([]);
+    setRoomStatus("waiting");
     setRoomError(null);
     setRoomCodeInput("");
     setView("home");
@@ -177,13 +199,17 @@ export default function App() {
       <section className="hero">
         <div className="eyebrow"><Users size={14}/> ЧАКАЛНЯ</div>
         <h1>Стая <em>{room.room_code}</em></h1>
-        <p>{room.role === "host" ? "Ти си водещият. Сподели кода с останалите играчи." : "Успешно се присъедини. Изчакай водещия да стартира играта."}</p>
+        <p>{roomStatus === "playing" ? "Играта е стартирана!" : room.role === "host" ? "Ти си водещият. Сподели кода с останалите играчи." : "Успешно се присъедини. Изчакай водещия да стартира играта."}</p>
         <div className="panel-card">
           <div className="card-heading"><h2>Играчи в стаята</h2><span className="count-bubble">{roomPlayers.length}</span></div>
           {roomPlayers.map((p) => <div className="player-row" key={p.id}><span className="avatar">{p.nickname.slice(0,1)}</span><div className="player-meta"><b>{p.nickname}</b><span>{p.id === room.player_id ? "Ти" : "В стаята"}</span></div></div>)}
           {roomPlayers.length === 0 && <p className="muted">Зареждане на играчите…</p>}
           {roomError && <p className="error-note">{roomError}</p>}
         </div>
+        {room.role === "host" && <button className="primary big" onClick={handleStartRoomGame} disabled={roomBusy || roomStatus !== "waiting"}>
+          {roomBusy ? "Стартиране…" : roomStatus === "playing" ? "Играта е стартирана" : "Започни играта"} <Play size={16}/>
+        </button>}
+        {room.role === "player" && <p className="microcopy">{roomStatus === "playing" ? "Водещият стартира играта. Следващата стъпка е игровият екран." : "Бутонът за старт е достъпен само за водещия."}</p>}
         <button className="secondary" onClick={leaveRoom}>Напусни стаята</button>
         <p className="microcopy">Списъкът се обновява автоматично, когато някой се присъедини.</p>
       </section>
