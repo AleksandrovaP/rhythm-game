@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 type Song = { title: string; artist: string; year: number; spotify: string };
@@ -147,6 +147,41 @@ export default function App() {
     }
   }
 
+  async function handleRevealRound() {
+    if (!room || room.role !== "host" || !currentRound || currentRound.status !== "active" || roomBusy) return;
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      await revealCurrentRound(currentRound.round_id);
+      setCurrentRound(await getCurrentRound(room.game_id));
+      setRoomPlayers(await getRoomPlayers(room.game_id));
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно разкриване на рунда.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
+  async function handleNextRound() {
+    if (!room || room.role !== "host" || !currentRound || currentRound.status !== "revealed" || roomBusy) return;
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      const next = await createNextRound(room.game_id);
+      if (next.status === "finished") {
+        setRoomStatus("finished");
+        setCurrentRound(null);
+      } else {
+        setCurrentRound(next);
+        setAnswerStatus({ submitted: 0, total: roomPlayers.length });
+      }
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно създаване на следващия рунд.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
   async function handleSubmitRoundAnswer() {
     if (!room || room.role !== "player" || !currentRound || answerSubmitted || roomBusy) return;
     if (!answerArtist.trim() && !answerTitle.trim()) {
@@ -267,14 +302,22 @@ export default function App() {
           <h2>{currentRound.song_title}</h2>
           <p>{currentRound.song_artist}{currentRound.release_year ? ` · ${currentRound.release_year}` : ""}</p>
           {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>}
-          <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация.</p>
+          <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация преди разкриването.</p>
+          {currentRound.status === "active" && <button className="primary big" onClick={handleRevealRound} disabled={roomBusy}>{roomBusy ? "Разкриване…" : "Разкрий песента"} <Check size={16}/></button>}
+          {currentRound.status === "revealed" && <button className="primary big" onClick={handleNextRound} disabled={roomBusy}>{roomBusy ? "Подготовка…" : "Следващ рунд"} <Play size={16}/></button>}
+          {roomError && <p className="error-note">{roomError}</p>}
         </section>}
         {room.role === "host" && currentRound && <section className="panel-card answer-progress">
           <div className="eyebrow">ОТГОВОРИ</div>
           <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
           <p className="muted">Броят се обновява автоматично, докато играчите заключват отговорите.</p>
         </section>}
-        {room.role === "player" && currentRound && <section className="panel-card answer-card">
+        {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
+          <div className="eyebrow">РУНД {currentRound.round_number} · РАЗКРИТ</div>
+          <div className="mystery"><div className="eyebrow">ПЕСЕНТА БЕШЕ</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
+          <p className="muted">Изчакай водещия да започне следващия рунд.</p>
+        </section>}
+        {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number}</div>
           <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Постави песента на времевата линия и попълни каквото знаеш.</p></div>
           <label className="field">Година на издаване <strong>{answerYear}</strong>
