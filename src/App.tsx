@@ -425,7 +425,7 @@ export default function App() {
         <div className="eyebrow">ИЗГЛЕД</div>
         <button className={view === "host" ? "nav-active" : ""} onClick={() => setView("host")}><Crown size={16}/> Host</button>
         <button className={view === "player" ? "nav-active" : ""} onClick={() => setView("player")}><Smartphone size={16}/> Player</button>
-        <button className={view === "display" ? "nav-active" : ""} onClick={() => setView("display")}><Tv size={16}/> TV Display</button>
+
         <p className="side-note">Демонстрационни изгледи в един браузър. Все още няма синхронизация между устройства.</p>
       </nav>
       <section className="main-panel">
@@ -449,11 +449,7 @@ export default function App() {
           <button className="primary submit" onClick={submit}><Check size={16}/> Заключи отговора</button>
           {players.find(p => p.id === selectedPlayer)?.ready && <p className="success-note">Отговорът е заключен.</p>}
         </section>}
-        {view === "display" && <section className="display-screen">
-          <div className="display-header"><b>РИТЪМ</b><span>РУНД {round + 1}</span></div>
-          <div className="display-center"><div className="big-note"><Music2 size={46}/></div>{revealed ? <><h1>{song.title}</h1><h2>{song.artist}</h2><div className="year-reveal">{song.year}</div></> : <><h1>Познай песента</h1><p>Класацията ще се обнови след разкриването.</p></>}</div>
-          <div className="leaderboard"><h3>КЛАСАЦИЯ</h3>{ranking.map((p, i) => <div className="leader-row" key={p.id}><span className="rank">#{i + 1}</span><b>{p.name}</b><span>{p.score} т.</span></div>)}</div>
-        </section>}
+
       </section>
     </main>}
     <footer><span>РИТЪМ · ПРОТОТИП 0.1</span><span>{authStatus === "error" ? authError : "Създадено за музикални вечери ♫"}</span></footer>
