@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, getCurrentRound, getRoomPlayers, getRoomStatus, joinGame, startGame as startRoomGame, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer } from "./lib/games";
+import { createFirstRound, createGame, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 type Song = { title: string; artist: string; year: number; spotify: string };
@@ -39,6 +39,11 @@ export default function App() {
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [roomError, setRoomError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
+  const [answerYear, setAnswerYear] = useState(2000);
+  const [answerArtist, setAnswerArtist] = useState("");
+  const [answerTitle, setAnswerTitle] = useState("");
+  const [answerSubmitted, setAnswerSubmitted] = useState(false);
+  const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -78,6 +83,13 @@ export default function App() {
           setRoomPlayers(list);
           setRoomStatus(status);
           setCurrentRound(activeRound);
+          if (room.role === "host" && activeRound) {
+            try {
+              setAnswerStatus(await getRoundAnswerStatus(activeRound.round_id));
+            } catch {
+              setAnswerStatus(null);
+            }
+          }
         }
       } catch (error) {
         if (active) setRoomError(error instanceof Error ? error.message : "Неуспешно зареждане на играчите.");
@@ -141,6 +153,24 @@ export default function App() {
     }
   }
 
+  async function handleSubmitRoundAnswer() {
+    if (!room || room.role !== "player" || !currentRound || answerSubmitted || roomBusy) return;
+    if (!answerArtist.trim() && !answerTitle.trim()) {
+      setRoomError("Въведи поне изпълнител или заглавие.");
+      return;
+    }
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      await submitRoundAnswer(currentRound.round_id, answerYear, answerArtist.trim(), answerTitle.trim());
+      setAnswerSubmitted(true);
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно изпращане на отговора.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
   async function handleCreateFirstRound() {
     if (!room || room.role !== "host" || roomBusy || roomStatus !== "playing" || currentRound) return;
     setRoomBusy(true);
@@ -159,6 +189,10 @@ export default function App() {
     setRoom(null);
     setRoomPlayers([]);
     setCurrentRound(null);
+    setAnswerSubmitted(false);
+    setAnswerArtist("");
+    setAnswerTitle("");
+    setAnswerStatus(null);
     setRoomStatus("waiting");
     setRoomError(null);
     setRoomCodeInput("");
@@ -241,7 +275,26 @@ export default function App() {
           {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>}
           <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация.</p>
         </section>}
-        {room.role === "player" && <p className="microcopy">{roomStatus !== "playing" ? "Бутонът за старт е достъпен само за водещия." : currentRound ? `Рунд ${currentRound.round_number} е започнал! Слушай песента и изчакай полето за отговор.` : "Играта е стартирана. Изчакваме водещия да избере песен…"}</p>}
+        {room.role === "host" && currentRound && <section className="panel-card answer-progress">
+          <div className="eyebrow">ОТГОВОРИ</div>
+          <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
+          <p className="muted">Броят се обновява автоматично, докато играчите заключват отговорите.</p>
+        </section>}
+        {room.role === "player" && currentRound && <section className="panel-card answer-card">
+          <div className="eyebrow">РУНД {currentRound.round_number}</div>
+          <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Постави песента на времевата линия и попълни каквото знаеш.</p></div>
+          <label className="field">Година на издаване <strong>{answerYear}</strong>
+            <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => setAnswerYear(Number(e.target.value))} disabled={answerSubmitted}/>
+          </label>
+          <label className="field">Изпълнител<input value={answerArtist} onChange={e => setAnswerArtist(e.target.value)} placeholder="Кой изпълнява песента?" disabled={answerSubmitted}/></label>
+          <label className="field">Заглавие<input value={answerTitle} onChange={e => setAnswerTitle(e.target.value)} placeholder="Как се казва песента?" disabled={answerSubmitted}/></label>
+          <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy}>
+            <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
+          </button>
+          {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай водещия да разкрие песента.</p>}
+          {roomError && <p className="error-note">{roomError}</p>}
+        </section>}
+        {room.role === "player" && !currentRound && <p className="microcopy">{roomStatus !== "playing" ? "Бутонът за старт е достъпен само за водещия." : "Играта е стартирана. Изчакваме водещия да избере песен…"}</p>}
         <button className="secondary" onClick={leaveRoom}>Напусни стаята</button>
         <p className="microcopy">Списъкът се обновява автоматично, когато някой се присъедини.</p>
       </section>
