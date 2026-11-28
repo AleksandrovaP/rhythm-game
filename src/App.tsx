@@ -100,6 +100,13 @@ export default function App() {
       void channel.unsubscribe();
     };
   }, [room]);
+  useEffect(() => {
+    setAnswerSubmitted(false);
+    setAnswerYear(2000);
+    setAnswerArtist("");
+    setAnswerTitle("");
+  }, [currentRound?.round_id]);
+
   const song = songs[songIndex];
   const ranking = useMemo(() => [...players].sort((a, b) => b.score - a.score), [players]);
 
