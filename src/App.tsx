@@ -294,6 +294,12 @@ export default function App() {
           {roomPlayers.length === 0 && <p className="muted">Зареждане на играчите…</p>}
           {roomError && <p className="error-note">{roomError}</p>}
         </div>
+        {roomStatus === "finished" && <section className="panel-card">
+          <div className="eyebrow">КРАЙ НА ИГРАТА</div>
+          <h2>Браво! Всички налични песни са изиграни.</h2>
+          <p className="muted">Финално класиране</p>
+          {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}</b><span>{player.score} т.</span></div>)}
+        </section>}
         {room.role === "host" && roomStatus === "waiting" && <button className="primary big" onClick={handleStartRoomGame} disabled={roomBusy}>
           {roomBusy ? "Стартиране…" : "Започни играта"} <Play size={16}/>
         </button>}
