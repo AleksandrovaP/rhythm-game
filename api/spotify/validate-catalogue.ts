@@ -114,7 +114,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     songsUrl.searchParams.set("order", "artist.asc,title.asc");
     songsUrl.searchParams.set("offset", String(offset));
     songsUrl.searchParams.set("limit", String(limit));
-    const songsResponse = await fetch(songsUrl, { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } });
+    const songsResponse = await fetch(songsUrl, { headers: { apikey: supabaseKey } });
     if (!songsResponse.ok) return res.status(502).send(`Could not read catalogue (${songsResponse.status}).`);
     const songs = await songsResponse.json() as Song[];
     const token = await getAccessToken();
