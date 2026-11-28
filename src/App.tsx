@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createGame, getRoomPlayers, getRoomStatus, joinGame, startGame as startRoomGame, subscribeToRoomPlayers, type RoomMembership, type RoomPlayer } from "./lib/games";
+import { createFirstRound, createGame, getCurrentRound, getRoomPlayers, getRoomStatus, joinGame, startGame as startRoomGame, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 type Song = { title: string; artist: string; year: number; spotify: string };
@@ -34,6 +34,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [room, setRoom] = useState<RoomMembership | null>(null);
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
+  const [currentRound, setCurrentRound] = useState<CurrentRound | null>(null);
   const [roomStatus, setRoomStatus] = useState<"waiting" | "playing" | "finished">("waiting");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [roomError, setRoomError] = useState<string | null>(null);
@@ -68,13 +69,15 @@ export default function App() {
     let active = true;
     const refresh = async () => {
       try {
-        const [list, status] = await Promise.all([
+        const [list, status, activeRound] = await Promise.all([
           getRoomPlayers(room.game_id),
           getRoomStatus(room.game_id),
+          getCurrentRound(room.game_id),
         ]);
         if (active) {
           setRoomPlayers(list);
           setRoomStatus(status);
+          setCurrentRound(activeRound);
         }
       } catch (error) {
         if (active) setRoomError(error instanceof Error ? error.message : "Неуспешно зареждане на играчите.");
@@ -138,9 +141,24 @@ export default function App() {
     }
   }
 
+  async function handleCreateFirstRound() {
+    if (!room || room.role !== "host" || roomBusy || roomStatus !== "playing" || currentRound) return;
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      const created = await createFirstRound(room.game_id);
+      setCurrentRound(created);
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно създаване на първия рунд.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
   function leaveRoom() {
     setRoom(null);
     setRoomPlayers([]);
+    setCurrentRound(null);
     setRoomStatus("waiting");
     setRoomError(null);
     setRoomCodeInput("");
@@ -206,10 +224,24 @@ export default function App() {
           {roomPlayers.length === 0 && <p className="muted">Зареждане на играчите…</p>}
           {roomError && <p className="error-note">{roomError}</p>}
         </div>
-        {room.role === "host" && <button className="primary big" onClick={handleStartRoomGame} disabled={roomBusy || roomStatus !== "waiting"}>
-          {roomBusy ? "Стартиране…" : roomStatus === "playing" ? "Играта е стартирана" : "Започни играта"} <Play size={16}/>
+        {room.role === "host" && roomStatus === "waiting" && <button className="primary big" onClick={handleStartRoomGame} disabled={roomBusy}>
+          {roomBusy ? "Стартиране…" : "Започни играта"} <Play size={16}/>
         </button>}
-        {room.role === "player" && <p className="microcopy">{roomStatus === "playing" ? "Водещият стартира играта. Следващата стъпка е игровият екран." : "Бутонът за старт е достъпен само за водещия."}</p>}
+        {room.role === "host" && roomStatus === "playing" && !currentRound && <section className="panel-card">
+          <h2>Готови ли сте за първия рунд?</h2>
+          <p className="muted">Ще бъде избрана песен от тестовия каталог. Само ти ще виждаш заглавието и изпълнителя.</p>
+          <button className="primary big" onClick={handleCreateFirstRound} disabled={roomBusy}>
+            {roomBusy ? "Подготовка…" : "Избери първа песен"} <Play size={16}/>
+          </button>
+        </section>}
+        {room.role === "host" && currentRound && <section className="panel-card">
+          <div className="eyebrow">РУНД {currentRound.round_number} · САМО ЗА ВОДЕЩИЯ</div>
+          <h2>{currentRound.song_title}</h2>
+          <p>{currentRound.song_artist}{currentRound.release_year ? ` · ${currentRound.release_year}` : ""}</p>
+          {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>}
+          <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация.</p>
+        </section>}
+        {room.role === "player" && <p className="microcopy">{roomStatus !== "playing" ? "Бутонът за старт е достъпен само за водещия." : currentRound ? `Рунд ${currentRound.round_number} е започнал! Слушай песента и изчакай полето за отговор.` : "Играта е стартирана. Изчакваме водещия да избере песен…"}</p>}
         <button className="secondary" onClick={leaveRoom}>Напусни стаята</button>
         <p className="microcopy">Списъкът се обновява автоматично, когато някой се присъедини.</p>
       </section>
