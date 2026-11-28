@@ -144,7 +144,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       songs = await songsResponse.json() as Song[];
     }
     const token = await getAccessToken();
-    const results = await Promise.all(songs.map((song) => resolveSong(song, token)));
+    const results = [];
+    for (const song of songs) {
+      results.push(await resolveSong(song, token));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
     return res.status(200).json({ offset, limit, count: results.length, results });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected catalogue validation error.";
