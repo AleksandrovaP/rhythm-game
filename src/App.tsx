@@ -158,6 +158,7 @@ export default function App() {
     try {
       const membership = await createGame(hostName);
       setRoom(membership);
+      sessionStorage.setItem("rhythm-room", JSON.stringify(membership));
       setView("lobby");
     } catch (error) {
       setRoomError(error instanceof Error ? error.message : "Неуспешно създаване на стая.");
@@ -185,6 +186,7 @@ export default function App() {
     try {
       const membership = await joinGame(roomCodeInput, hostName);
       setRoom(membership);
+      sessionStorage.setItem("rhythm-room", JSON.stringify(membership));
       setView("lobby");
     } catch (error) {
       setRoomError(error instanceof Error ? error.message : "Неуспешно присъединяване към стаята.");
@@ -253,6 +255,7 @@ export default function App() {
     try {
       await submitRoundAnswer(currentRound.round_id, answerYear, answerArtist.trim(), answerTitle.trim());
       setAnswerSubmitted(true);
+      sessionStorage.removeItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`);
     } catch (error) {
       setRoomError(error instanceof Error ? error.message : "Неуспешно изпращане на отговора.");
     } finally {
@@ -275,6 +278,7 @@ export default function App() {
   }
 
   function leaveRoom() {
+    sessionStorage.removeItem("rhythm-room");
     setRoom(null);
     setRoomPlayers([]);
     setCurrentRound(null);
