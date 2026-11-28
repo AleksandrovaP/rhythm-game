@@ -60,6 +60,21 @@ export async function createFirstRound(gameId: string): Promise<CurrentRound> {
   return data as CurrentRound;
 }
 
+export async function revealCurrentRound(roundId: string): Promise<void> {
+  const { error } = await supabase.rpc("reveal_current_round", {
+    p_round_id: roundId,
+  });
+  if (error) throw error;
+}
+
+export async function createNextRound(gameId: string): Promise<CurrentRound> {
+  const { data, error } = await supabase.rpc("create_next_round", {
+    p_game_id: gameId,
+  });
+  if (error) throw error;
+  return data as CurrentRound;
+}
+
 export async function getCurrentRound(gameId: string): Promise<CurrentRound | null> {
   const { data, error } = await supabase.rpc("get_current_round", {
     p_game_id: gameId,
