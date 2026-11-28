@@ -62,10 +62,10 @@ async function resolveSong(song: Song, token: string) {
   const searchUrl = new URL("https://api.spotify.com/v1/search");
   searchUrl.searchParams.set("q", `track:${song.title} artist:${song.artist}`);
   searchUrl.searchParams.set("type", "track");
-  searchUrl.searchParams.set("limit", "20");
+  searchUrl.searchParams.set("limit", "10");
   const response = await fetch(searchUrl, { headers: { Authorization: `Bearer ${token}` } });
   if (response.status === 429) return { id: song.id, title: song.title, artist: song.artist, status: "rate_limited" };
-  if (!response.ok) return { id: song.id, title: song.title, artist: song.artist, status: "spotify_error", http_status: response.status };
+  if (!response.ok) return { id: song.id, title: song.title, artist: song.artist, status: "spotify_error", http_status: response.status, details: (await response.text()).slice(0, 300) };
   const payload = await response.json() as { tracks?: { items?: Track[] } };
   const wantedTitle = normalize(song.title);
   const wantedArtist = primaryArtist(song.artist);
