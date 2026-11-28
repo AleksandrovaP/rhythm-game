@@ -16,6 +16,7 @@ export type CurrentRound = {
   song_artist?: string;
   release_year?: number | null;
   spotify_url?: string | null;
+  spotify_opened_at?: string | null;
 };
 
 export type RoomPlayer = {
@@ -58,6 +59,13 @@ export async function createFirstRound(gameId: string): Promise<CurrentRound> {
   });
   if (error) throw error;
   return data as CurrentRound;
+}
+
+export async function markRoundSpotifyOpened(roundId: string): Promise<void> {
+  const { error } = await supabase.rpc("mark_round_spotify_opened", {
+    p_round_id: roundId,
+  });
+  if (error) throw error;
 }
 
 export async function revealCurrentRound(roundId: string): Promise<void> {
