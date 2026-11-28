@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayersSpotify, getRoomStatus, getRoundAnswerStatusSpotify, joinGame, revealCurrentRoundSpotify, startGame as startRoomGame, submitRoundAnswerSpotify, subscribeToRoomPlayers, getSongCatalog, type CurrentRound, type RoomMembership, type RoomPlayer, type SongCatalogEntry, getDisplayState, type DisplayState } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayersSpotify, getRoomStatus, getRoundAnswerStatusSpotify, getMyRoundAnswerSpotify, joinGame, revealCurrentRoundSpotify, startGame as startRoomGame, submitRoundAnswerSpotify, subscribeToRoomPlayers, getSongCatalog, type CurrentRound, type RoomMembership, type RoomPlayer, type SongCatalogEntry, getDisplayState, type DisplayState } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 export default function App() {
-  const [view, setView] = useState<"home" | "lobby" | "display">("home");
+  const [view, setView] = useState<"home" | "lobby" | "display">(() => {
+    try { return sessionStorage.getItem("rhythm-room") ? "lobby" : "home"; } catch { return "home"; }
+  });
   const [authStatus, setAuthStatus] = useState<"loading" | "ready" | "error">("loading");
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [room, setRoom] = useState<RoomMembership | null>(null);
+  const [room, setRoom] = useState<RoomMembership | null>(() => {
+    try {
+      const saved = sessionStorage.getItem("rhythm-room");
+      return saved ? JSON.parse(saved) as RoomMembership : null;
+    } catch { return null; }
+  });
   const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
   const [currentRound, setCurrentRound] = useState<CurrentRound | null>(null);
   const [roomStatus, setRoomStatus] = useState<"waiting" | "playing" | "finished">("waiting");
@@ -19,6 +26,7 @@ export default function App() {
   const [answerArtist, setAnswerArtist] = useState("");
   const [answerTitle, setAnswerTitle] = useState("");
   const [answerSubmitted, setAnswerSubmitted] = useState(false);
+  const [answerHydrated, setAnswerHydrated] = useState(false);
   const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
   const [displayCode, setDisplayCode] = useState("");
   const [displayConnectedCode, setDisplayConnectedCode] = useState("");
@@ -32,6 +40,8 @@ export default function App() {
         if (!active) return;
         setAuthUserId(user.id);
         setAuthStatus("ready");
+        const savedRoom = (() => { try { const raw = sessionStorage.getItem("rhythm-room"); return raw ? JSON.parse(raw) as RoomMembership : null; } catch { return null; } })();
+        if (savedRoom) setRoom(savedRoom);
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -115,11 +125,34 @@ export default function App() {
   }, [view, displayConnectedCode]);
 
   useEffect(() => {
+    let active = true;
     setAnswerSubmitted(false);
+    setAnswerHydrated(false);
     setAnswerYear(2000);
     setAnswerArtist("");
     setAnswerTitle("");
-  }, [currentRound?.round_id]);
+    if (!room || !currentRound || currentRound.status !== "active") {
+      setAnswerHydrated(true);
+      return;
+    }
+    getMyRoundAnswerSpotify(currentRound.round_id)
+      .then((answer) => {
+        if (!active) return;
+        if (answer.submitted) {
+          setAnswerSubmitted(true);
+          setAnswerYear(answer.timeline_position ?? 2000);
+          setAnswerArtist(answer.guessed_artist ?? "");
+          setAnswerTitle(answer.guessed_title ?? "");
+        }
+        setAnswerHydrated(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setRoomError(error instanceof Error ? error.message : "Неуспешно възстановяване на отговора.");
+        setAnswerHydrated(true);
+      });
+    return () => { active = false; };
+  }, [currentRound?.round_id, room?.player_id]);
 
   async function startGame() {
     if (authStatus !== "ready") return;
@@ -128,6 +161,7 @@ export default function App() {
     try {
       const membership = await createGame(hostName);
       setRoom(membership);
+      sessionStorage.setItem("rhythm-room", JSON.stringify(membership));
       setView("lobby");
     } catch (error) {
       setRoomError(error instanceof Error ? error.message : "Неуспешно създаване на стая.");
@@ -247,6 +281,7 @@ export default function App() {
   }
 
   function leaveRoom() {
+    sessionStorage.removeItem("rhythm-room");
     setRoom(null);
     setRoomPlayers([]);
     setCurrentRound(null);
@@ -304,8 +339,8 @@ export default function App() {
         {room.role === "host" && <section className="panel-card">
           <div className="eyebrow">SPOTIFY · СЛЯП РЕЖИМ</div>
           <h2>И водещият играе</h2>
-          <p className="microcopy">На допълнителния телефон пусни Spotify плейлист с песните от каталога, включи Shuffle и остави екрана обърнат надолу. Всички заключват отговорите си, включително водещият. Едва след това водещият поглежда песента и я избира в приложението.</p>
-          <p className="microcopy">Съвет: използвай бутоните на колоната или слушалките за Next, без да гледаш дисплея.</p>
+          <p className="microcopy">Не е необходим предварително създаден плейлист. Засега Spotify се стартира отделно на допълнителния телефон. След като всички заключат отговорите, избери чутата песен от каталога.</p>
+          <p className="microcopy">Забележка: автоматичното изпращане и възпроизвеждане на произволна песен в Spotify не е реализирано.</p>
         </section>}
         {roomStatus === "finished" && <section className="panel-card">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
@@ -373,7 +408,7 @@ export default function App() {
           </label>
           <label className="field">Изпълнител<input value={answerArtist} onChange={e => setAnswerArtist(e.target.value)} placeholder="Кой изпълнява песента?" disabled={answerSubmitted}/></label>
           <label className="field">Заглавие<input value={answerTitle} onChange={e => setAnswerTitle(e.target.value)} placeholder="Как се казва песента?" disabled={answerSubmitted}/></label>
-          <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy}>
+          <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy || !answerHydrated}>
             <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
           </button>
           {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай всички да приключат.</p>}
