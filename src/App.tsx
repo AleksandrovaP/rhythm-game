@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
+import { createGame, getRoomPlayers, joinGame, subscribeToRoomPlayers, type RoomMembership, type RoomPlayer } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 type Song = { title: string; artist: string; year: number; spotify: string };
@@ -27,10 +28,15 @@ const initialPlayers: Player[] = [
 ];
 
 export default function App() {
-  const [view, setView] = useState<"home" | "host" | "player" | "display">("home");
+  const [view, setView] = useState<"home" | "lobby" | "host" | "player" | "display">("home");
   const [authStatus, setAuthStatus] = useState<"loading" | "ready" | "error">("loading");
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [room, setRoom] = useState<RoomMembership | null>(null);
+  const [roomPlayers, setRoomPlayers] = useState<RoomPlayer[]>([]);
+  const [roomCodeInput, setRoomCodeInput] = useState("");
+  const [roomError, setRoomError] = useState<string | null>(null);
+  const [roomBusy, setRoomBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -55,12 +61,64 @@ export default function App() {
   const [newPlayer, setNewPlayer] = useState("");
   const [selectedPlayer, setSelectedPlayer] = useState(1);
   const [answer, setAnswer] = useState("");
+
+  useEffect(() => {
+    if (!room) return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const list = await getRoomPlayers(room.game_id);
+        if (active) setRoomPlayers(list);
+      } catch (error) {
+        if (active) setRoomError(error instanceof Error ? error.message : "Неуспешно зареждане на играчите.");
+      }
+    };
+    void refresh();
+    const channel = subscribeToRoomPlayers(room.game_id, () => { void refresh(); });
+    return () => {
+      active = false;
+      void channel.unsubscribe();
+    };
+  }, [room]);
   const song = songs[songIndex];
   const ranking = useMemo(() => [...players].sort((a, b) => b.score - a.score), [players]);
 
-  function startGame() {
-    setPlayers(initialPlayers.map((p, i) => i === 0 ? { ...p, name: hostName || "Водещ" } : p));
-    setView("host");
+  async function startGame() {
+    if (authStatus !== "ready") return;
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      const membership = await createGame(hostName);
+      setRoom(membership);
+      setView("lobby");
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно създаване на стая.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
+  async function handleJoinGame() {
+    if (authStatus !== "ready") return;
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      const membership = await joinGame(roomCodeInput, hostName);
+      setRoom(membership);
+      setView("lobby");
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно присъединяване към стаята.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
+  function leaveRoom() {
+    setRoom(null);
+    setRoomPlayers([]);
+    setRoomError(null);
+    setRoomCodeInput("");
+    setView("home");
   }
   function nextSong() {
     setSongIndex((i) => (i + 1) % songs.length);
@@ -83,7 +141,7 @@ export default function App() {
     setPlayers((list) => list.map((p) => p.ready && p.answer.trim().toLocaleLowerCase("bg") === song.title.toLocaleLowerCase("bg") ? { ...p, score: p.score + 1 } : p));
   }
   function reset() {
-    setView("home"); setPlayers(initialPlayers); setRound(0); setSongIndex(0); setRevealed(false); setAnswer("");
+    leaveRoom(); setPlayers(initialPlayers); setRound(0); setSongIndex(0); setRevealed(false); setAnswer("");
   }
 
   return <div className="app-shell">
@@ -97,8 +155,13 @@ export default function App() {
         <div className="eyebrow"><Sparkles size={14}/> МУЗИКАЛНА ВЕЧЕР</div>
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
         <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
-        <label className="field">Име на водещия<input value={hostName} onChange={e => setHostName(e.target.value)} /></label>
-        <button className="primary big" onClick={startGame}>Създай игра <Play size={16}/></button>
+        <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} /></label>
+        <button className="primary big" onClick={startGame} disabled={authStatus !== "ready" || roomBusy}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
+        <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
+        <label className="field">Код на стаята<input maxLength={6} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toUpperCase())} placeholder="Напр. A1B2C3" /></label>
+        <button className="secondary" onClick={handleJoinGame} disabled={authStatus !== "ready" || roomBusy || roomCodeInput.trim().length !== 6}>Влез в стая</button>
+        {roomError && <p className="error-note">{roomError}</p>}
+        {authStatus !== "ready" && <p className="muted">Изчакай връзката със сървъра, преди да създадеш или да отвориш стая.</p>}
       </section>
       <section className="setup-card">
         <div className="eyebrow">НАСТРОЙКИ</div><h2>Подгответе музикалната вечер</h2>
@@ -106,6 +169,20 @@ export default function App() {
         <p className="muted">Настройките са демонстрационни в тази версия.</p>
       </section>
       <div className="feature-row"><div><Crown/><b>Host</b><span>Управлява играта</span></div><div><Smartphone/><b>Player</b><span>Изпраща отговор</span></div><div><Tv/><b>TV Display</b><span>Показва класацията</span></div></div>
+    </main> : view === "lobby" && room ? <main className="home-layout">
+      <section className="hero">
+        <div className="eyebrow"><Users size={14}/> ЧАКАЛНЯ</div>
+        <h1>Стая <em>{room.room_code}</em></h1>
+        <p>{room.role === "host" ? "Ти си водещият. Сподели кода с останалите играчи." : "Успешно се присъедини. Изчакай водещия да стартира играта."}</p>
+        <div className="panel-card">
+          <div className="card-heading"><h2>Играчи в стаята</h2><span className="count-bubble">{roomPlayers.length}</span></div>
+          {roomPlayers.map((p) => <div className="player-row" key={p.id}><span className="avatar">{p.nickname.slice(0,1)}</span><div className="player-meta"><b>{p.nickname}</b><span>{p.id === room.player_id ? "Ти" : "В стаята"}</span></div></div>)}
+          {roomPlayers.length === 0 && <p className="muted">Зареждане на играчите…</p>}
+          {roomError && <p className="error-note">{roomError}</p>}
+        </div>
+        <button className="secondary" onClick={leaveRoom}>Напусни стаята</button>
+        <p className="microcopy">Списъкът се обновява автоматично, когато някой се присъедини.</p>
+      </section>
     </main> : <main className="game-layout">
       <nav className="side-nav">
         <div className="eyebrow">ИЗГЛЕД</div>
