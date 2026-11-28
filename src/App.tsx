@@ -186,7 +186,7 @@ export default function App() {
       setSelectedSongId("");
       setSongSearch("");
       setCurrentRound(await getCurrentRound(room.game_id));
-      setRoomPlayers(await getRoomPlayers(room.game_id));
+      setRoomPlayers(await getRoomPlayersSpotify(room.game_id));
     } catch (error) {
       setRoomError(error instanceof Error ? error.message : "Неуспешно разкриване на рунда.");
     } finally {
