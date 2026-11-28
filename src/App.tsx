@@ -3,6 +3,17 @@ import { getOrCreateAnonymousSession } from "./lib/auth";
 import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
+function spotifyPlayHref(round: CurrentRound): string {
+  const existing = round.spotify_url ?? "";
+  if (/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]+/.test(existing)) return existing;
+  const params = new URLSearchParams({
+    artist: round.song_artist ?? "",
+    title: round.song_title ?? "",
+    year: String(round.release_year ?? ""),
+  });
+  return `/api/spotify/resolve?${params.toString()}`;
+}
+
 export default function App() {
   const [view, setView] = useState<"home" | "lobby" | "display">(() => {
     try { return sessionStorage.getItem("rhythm-room") ? "lobby" : "home"; } catch { return "home"; }
@@ -363,12 +374,12 @@ export default function App() {
           {hideHostSongDetails ? <>
             <h2>Детайлите на песента са скрити</h2>
             <p className="microcopy">Можеш да пуснеш песента, без заглавието и изпълнителят да се показват тук.</p>
-            {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Пусни песента в Spotify ↗</a>}
+            {currentRound.spotify_url && <a className="spotify-link" href={spotifyPlayHref(currentRound)} target="_blank" rel="noreferrer">Пусни песента в Spotify ↗</a>}
             <p className="microcopy">Имай предвид, че Spotify може да покаже заглавието при отваряне на резултатите.</p>
           </> : <>
             <h2>{currentRound.song_title}</h2>
             <p>{currentRound.song_artist}{currentRound.release_year ? ` · ${currentRound.release_year}` : ""}</p>
-            {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>}
+            {currentRound.spotify_url && <a className="spotify-link" href={spotifyPlayHref(currentRound)} target="_blank" rel="noreferrer">Пусни песента в Spotify ↗</a>}
             <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация преди разкриването.</p>
           </>}
           {currentRound.status === "active" && <button className="primary big" onClick={handleRevealRound} disabled={roomBusy}>{roomBusy ? "Разкриване…" : "Разкрий песента"} <Check size={16}/></button>}
