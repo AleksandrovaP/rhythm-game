@@ -60,7 +60,7 @@ function isLikelyStudio(track: Track, requestedTitle: string): boolean {
 
 async function resolveSong(song: Song, token: string) {
   const searchUrl = new URL("https://api.spotify.com/v1/search");
-  searchUrl.searchParams.set("q", `track:${song.title} artist:${song.artist}`);
+  searchUrl.searchParams.set("q", `track:${song.title}`);
   searchUrl.searchParams.set("type", "track");
   searchUrl.searchParams.set("limit", "10");
   searchUrl.searchParams.set("market", "BG");
