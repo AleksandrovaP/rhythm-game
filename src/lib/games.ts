@@ -144,3 +144,24 @@ export function subscribeToRoomPlayers(
     )
     .subscribe();
 }
+
+export type DisplayState = {
+  room_code: string;
+  game_status: "waiting" | "playing" | "finished";
+  round: {
+    round_number: number;
+    status: "active" | "revealed";
+    song_title?: string;
+    song_artist?: string;
+    release_year?: number;
+  } | null;
+  players: Array<{ id: string; nickname: string; score: number }>;
+};
+
+export async function getDisplayState(roomCode: string): Promise<DisplayState> {
+  const { data, error } = await supabase.rpc("get_display_state", {
+    p_room_code: roomCode,
+  });
+  if (error) throw error;
+  return data as DisplayState;
+}
