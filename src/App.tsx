@@ -362,7 +362,9 @@ export default function App() {
           <div className="eyebrow">РУНД {currentRound.round_number} · УПРАВЛЕНИЕ НА РУНДА</div>
           {hideHostSongDetails ? <>
             <h2>Детайлите на песента са скрити</h2>
-            <p className="microcopy">Можеш да управляваш рунда от това устройство. Участниците подават отговорите от своите устройства.</p>
+            <p className="microcopy">Можеш да пуснеш песента, без заглавието и изпълнителят да се показват тук.</p>
+            {currentRound.spotify_url && <a className="spotify-link" href={currentRound.spotify_url} target="_blank" rel="noreferrer">Пусни песента в Spotify ↗</a>}
+            <p className="microcopy">Имай предвид, че Spotify може да покаже заглавието при отваряне на резултатите.</p>
           </> : <>
             <h2>{currentRound.song_title}</h2>
             <p>{currentRound.song_artist}{currentRound.release_year ? ` · ${currentRound.release_year}` : ""}</p>
