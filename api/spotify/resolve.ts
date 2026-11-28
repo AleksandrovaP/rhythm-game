@@ -83,6 +83,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     searchUrl.searchParams.set("q", query);
     searchUrl.searchParams.set("type", "track");
     searchUrl.searchParams.set("limit", "10");
+    searchUrl.searchParams.set("market", "BG");
 
     const searchResponse = await fetch(searchUrl, {
       headers: { Authorization: `Bearer ${token}` },
