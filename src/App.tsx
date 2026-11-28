@@ -290,7 +290,7 @@ export default function App() {
         {room.role === "host" && <section className="panel-card">
           <div className="eyebrow">НАСТРОЙКИ НА ВОДЕЩИЯ</div>
           <h2>Показване на песента</h2>
-          <p className="microcopy">{hideHostSongDetails ? "Детайлите ще останат скрити и през следващите рундове." : "По подразбиране водещият вижда заглавието, изпълнителя и годината."}</p>
+          <p className="microcopy">{hideHostSongDetails ? "Детайлите остават скрити за водещия през всички рундове. Играчите подават отговорите от своите устройства." : "Ако ще използваш това устройство като водещ, скрий детайлите преди да избереш първата песен."}</p>
         </section>}
         {roomStatus === "finished" && <section className="panel-card">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
