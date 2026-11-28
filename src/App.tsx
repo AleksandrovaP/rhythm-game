@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 type Song = { title: string; artist: string; year: number; spotify: string };
@@ -38,6 +38,10 @@ export default function App() {
   const [answerTitle, setAnswerTitle] = useState("");
   const [answerSubmitted, setAnswerSubmitted] = useState(false);
   const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
+  const [displayCode, setDisplayCode] = useState("");
+  const [displayConnectedCode, setDisplayConnectedCode] = useState("");
+  const [displayState, setDisplayState] = useState<DisplayState | null>(null);
+  const [displayError, setDisplayError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -101,6 +105,28 @@ export default function App() {
     };
   }, [room]);
   useEffect(() => {
+    if (view !== "display" || !displayConnectedCode) return;
+    let active = true;
+    const refreshDisplay = async () => {
+      try {
+        const state = await getDisplayState(displayConnectedCode);
+        if (active) {
+          setDisplayState(state);
+          setDisplayError(null);
+        }
+      } catch (error) {
+        if (active) setDisplayError(error instanceof Error ? error.message : "Неуспешно зареждане на TV екрана.");
+      }
+    };
+    void refreshDisplay();
+    const pollId = window.setInterval(() => { void refreshDisplay(); }, 2000);
+    return () => {
+      active = false;
+      window.clearInterval(pollId);
+    };
+  }, [view, displayConnectedCode]);
+
+  useEffect(() => {
     setAnswerSubmitted(false);
     setAnswerYear(2000);
     setAnswerArtist("");
@@ -123,6 +149,18 @@ export default function App() {
     } finally {
       setRoomBusy(false);
     }
+  }
+
+  function openDisplay() {
+    const code = displayCode.trim().toUpperCase();
+    if (code.length !== 6) {
+      setDisplayError("Въведи валиден 6-символен код на стаята.");
+      return;
+    }
+    setDisplayError(null);
+    setDisplayState(null);
+    setDisplayConnectedCode(code);
+    setView("display");
   }
 
   async function handleJoinGame() {
@@ -274,6 +312,10 @@ export default function App() {
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
         <label className="field">Код на стаята<input maxLength={6} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toUpperCase())} placeholder="Напр. A1B2C3" /></label>
         <button className="secondary" onClick={handleJoinGame} disabled={authStatus !== "ready" || roomBusy || roomCodeInput.trim().length !== 6}>Влез в стая</button>
+        <div className="eyebrow" style={{ marginTop: 22 }}>TV DISPLAY</div>
+        <label className="field">Код на стаята за големия екран<input maxLength={6} value={displayCode} onChange={e => setDisplayCode(e.target.value.toUpperCase())} placeholder="Напр. A1B2C3" /></label>
+        <button className="secondary" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length !== 6}>Отвори TV Display <Tv size={16}/></button>
+        {displayError && <p className="error-note">{displayError}</p>}
         {roomError && <p className="error-note">{roomError}</p>}
         {authStatus !== "ready" && <p className="muted">Изчакай връзката със сървъра, преди да създадеш или да отвориш стая.</p>}
       </section>
@@ -347,6 +389,36 @@ export default function App() {
         {room.role === "player" && !currentRound && <p className="microcopy">{roomStatus !== "playing" ? "Бутонът за старт е достъпен само за водещия." : "Играта е стартирана. Изчакваме водещия да избере песен…"}</p>}
         <button className="secondary" onClick={leaveRoom}>Напусни стаята</button>
         <p className="microcopy">Списъкът се обновява автоматично, когато някой се присъедини.</p>
+      </section>
+    </main> : view === "display" ? <main className="game-layout tv-layout">
+      <section className="main-panel">
+        <div className="page-title">
+          <div><div className="eyebrow">TV DISPLAY · СТАЯ {displayConnectedCode}</div><h1>Голям екран</h1></div>
+          <button className="secondary" onClick={() => { setDisplayConnectedCode(""); setDisplayState(null); setDisplayError(null); setView("home"); }}>Изход</button>
+        </div>
+        {displayError && <p className="error-note">{displayError}</p>}
+        {!displayState && !displayError && <p className="muted">Свързване със стаята…</p>}
+        {displayState && <section className="display-screen">
+          <div className="display-header"><b>РИТЪМ</b><span>СТАЯ {displayState.room_code} · {displayState.round ? `РУНД ${displayState.round.round_number}` : displayState.game_status === "waiting" ? "ЧАКАЛНЯ" : "КРАЙ НА ИГРАТА"}</span></div>
+          <div className="display-center">
+            <div className="big-note"><Music2 size={46}/></div>
+            {displayState.round?.status === "revealed" ? <>
+              <h1>{displayState.round.song_title}</h1>
+              <h2>{displayState.round.song_artist}</h2>
+              <div className="year-reveal">{displayState.round.release_year}</div>
+            </> : displayState.game_status === "finished" ? <>
+              <h1>Играта приключи!</h1><p>Вижте финалното класиране.</p>
+            </> : displayState.round ? <>
+              <h1>Познай песента</h1><p>Слушайте внимателно — отговорът ще се появи след разкриването.</p>
+            </> : <>
+              <h1>Очакваме началото</h1><p>Класацията ще се появи, когато играчите се присъединят.</p>
+            </>}
+          </div>
+          <div className="leaderboard"><h3>КЛАСАЦИЯ</h3>
+            {displayState.players.map((p, i) => <div className="leader-row" key={p.id}><span className="rank">#{i + 1}</span><b>{p.nickname}</b><span>{p.score} т.</span></div>)}
+            {displayState.players.length === 0 && <p className="muted">Все още няма играчи.</p>}
+          </div>
+        </section>}
       </section>
     </main> : <main className="game-layout">
       <nav className="side-nav">
