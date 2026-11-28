@@ -68,6 +68,31 @@ export async function getCurrentRound(gameId: string): Promise<CurrentRound | nu
   return data as CurrentRound | null;
 }
 
+export async function submitRoundAnswer(
+  roundId: string,
+  year: number,
+  artist: string,
+  title: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("submit_round_answer", {
+    p_round_id: roundId,
+    p_timeline_position: year,
+    p_guessed_artist: artist,
+    p_guessed_title: title,
+  });
+  if (error) throw error;
+}
+
+export async function getRoundAnswerStatus(
+  roundId: string,
+): Promise<{ submitted: number; total: number }> {
+  const { data, error } = await supabase.rpc("get_round_answer_status", {
+    p_round_id: roundId,
+  });
+  if (error) throw error;
+  return data as { submitted: number; total: number };
+}
+
 export async function getRoomStatus(
   gameId: string,
 ): Promise<"waiting" | "playing" | "finished"> {
