@@ -1,28 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
 import { createFirstRound, createGame, createNextRound, getCurrentRound, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
-type Song = { title: string; artist: string; year: number; spotify: string };
-type Player = { id: number; name: string; score: number; ready: boolean; answer: string };
-
-const songs: Song[] = [
-  { title: "Like a Prayer", artist: "Madonna", year: 1989, spotify: "https://open.spotify.com/search/Like%20a%20Prayer%20Madonna" },
-  { title: "I Want to Break Free", artist: "Queen", year: 1984, spotify: "https://open.spotify.com/search/I%20Want%20to%20Break%20Free%20Queen" },
-  { title: "Обичам те дотук", artist: "ФСБ", year: 1987, spotify: "https://open.spotify.com/search/ФСБ%20Обичам%20те%20дотук" },
-  { title: "…Baby One More Time", artist: "Britney Spears", year: 1998, spotify: "https://open.spotify.com/search/Baby%20One%20More%20Time%20Britney%20Spears" },
-  { title: "Crazy in Love", artist: "Beyoncé feat. Jay-Z", year: 2003, spotify: "https://open.spotify.com/search/Crazy%20in%20Love%20Beyonce" },
-  { title: "Моя страна, моя България", artist: "Емил Димитров", year: 1970, spotify: "https://open.spotify.com/search/Моя%20страна%20моя%20България" },
-  { title: "Rolling in the Deep", artist: "Adele", year: 2010, spotify: "https://open.spotify.com/search/Rolling%20in%20the%20Deep%20Adele" },
-  { title: "Две следи", artist: "Щурците", year: 1982, spotify: "https://open.spotify.com/search/Щурците%20Две%20следи" },
-  { title: "Get Lucky", artist: "Daft Punk feat. Pharrell Williams", year: 2013, spotify: "https://open.spotify.com/search/Get%20Lucky%20Daft%20Punk" },
-  { title: "Спасение", artist: "Б.Т.Р.", year: 1998, spotify: "https://open.spotify.com/search/БТР%20Спасение" },
-  { title: "Bad Romance", artist: "Lady Gaga", year: 2009, spotify: "https://open.spotify.com/search/Bad%20Romance%20Lady%20Gaga" },
-  { title: "Uptown Funk", artist: "Mark Ronson feat. Bruno Mars", year: 2014, spotify: "https://open.spotify.com/search/Uptown%20Funk" }
-];
-
 export default function App() {
-  const [view, setView] = useState<"home" | "lobby" | "host" | "player" | "display">("home");
+  const [view, setView] = useState<"home" | "lobby" | "display">("home");
   const [authStatus, setAuthStatus] = useState<"loading" | "ready" | "error">("loading");
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -58,14 +40,7 @@ export default function App() {
       });
     return () => { active = false; };
   }, []);
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [round, setRound] = useState(0);
-  const [songIndex, setSongIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
   const [hostName, setHostName] = useState("Мария");
-  const [newPlayer, setNewPlayer] = useState("");
-  const [selectedPlayer, setSelectedPlayer] = useState(1);
-  const [answer, setAnswer] = useState("");
 
   useEffect(() => {
     if (!room) return;
@@ -132,9 +107,6 @@ export default function App() {
     setAnswerArtist("");
     setAnswerTitle("");
   }, [currentRound?.round_id]);
-
-  const song = songs[songIndex];
-  const ranking = useMemo(() => [...players].sort((a, b) => b.score - a.score), [players]);
 
   async function startGame() {
     if (authStatus !== "ready") return;
@@ -272,29 +244,7 @@ export default function App() {
     setRoomCodeInput("");
     setView("home");
   }
-  function nextSong() {
-    setSongIndex((i) => (i + 1) % songs.length);
-    setRound((r) => r + 1);
-    setRevealed(false);
-    setPlayers((list) => list.map((p) => ({ ...p, ready: false, answer: "" })));
-    setAnswer("");
-  }
-  function addPlayer() {
-    const clean = newPlayer.trim();
-    if (!clean) return;
-    setPlayers((list) => [...list, { id: Math.max(0, ...list.map(p => p.id)) + 1, name: clean, score: 0, ready: false, answer: "" }]);
-    setNewPlayer("");
-  }
-  function submit() {
-    setPlayers((list) => list.map((p) => p.id === selectedPlayer ? { ...p, ready: true, answer } : p));
-  }
-  function reveal() {
-    setRevealed(true);
-    setPlayers((list) => list.map((p) => p.ready && p.answer.trim().toLocaleLowerCase("bg") === song.title.toLocaleLowerCase("bg") ? { ...p, score: p.score + 1 } : p));
-  }
-  function reset() {
-    leaveRoom(); setPlayers([]); setRound(0); setSongIndex(0); setRevealed(false); setAnswer("");
-  }
+  function reset() { leaveRoom(); }
 
   return <div className="app-shell">
     <header className="topbar">
@@ -419,37 +369,6 @@ export default function App() {
             {displayState.players.length === 0 && <p className="muted">Все още няма играчи.</p>}
           </div>
         </section>}
-      </section>
-    </main> : <main className="game-layout">
-      <nav className="side-nav">
-        <div className="eyebrow">ИЗГЛЕД</div>
-        <button className={view === "host" ? "nav-active" : ""} onClick={() => setView("host")}><Crown size={16}/> Host</button>
-        <button className={view === "player" ? "nav-active" : ""} onClick={() => setView("player")}><Smartphone size={16}/> Player</button>
-
-        <p className="side-note">Демонстрационни изгледи в един браузър. Все още няма синхронизация между устройства.</p>
-      </nav>
-      <section className="main-panel">
-        <div className="page-title"><div><div className="eyebrow">СТАЯ 4821 · РУНД {round + 1}</div><h1>{view === "host" ? "Управление на играта" : view === "player" ? "Твоят отговор" : "Голям екран"}</h1></div><span className="live-tag">● ДЕМО</span></div>
-        {view === "host" && <div className="host-grid">
-          <section className="panel-card"><div className="eyebrow">ТЕКУЩА ПЕСЕН</div><div className="song-art"><Music2 size={48}/></div>
-            <><h2>{song.title}</h2><p>{song.artist} · {song.year}</p></>
-            <a className="spotify-link" href={song.spotify} target="_blank" rel="noreferrer">Отвори търсене в Spotify ↗</a>
-            <div className="host-buttons"><button className="primary" onClick={nextSong}><Play size={15}/> Следваща песен</button><button className="secondary" onClick={reveal} disabled={revealed}>Разкрий отговора</button></div>
-            <p className="microcopy">Spotify не стартира автоматично. Host пуска музиката ръчно.</p>
-          </section>
-          <section className="panel-card"><div className="card-heading"><h2><Users size={18}/> Играчи</h2><span className="count-bubble">{players.length}</span></div>
-            {players.map(p => <div className="player-row" key={p.id}><span className="avatar">{p.name.slice(0,1)}</span><div className="player-meta"><b>{p.name}</b><span>{p.score} точки</span></div><span className={p.ready ? "status ready" : "status"}>{p.ready ? "Готов" : "Чака"}</span></div>)}
-            <div className="add-player"><input value={newPlayer} onChange={e => setNewPlayer(e.target.value)} placeholder="Име на играч"/><button className="secondary" onClick={addPlayer}>Добави</button></div>
-          </section>
-        </div>}
-        {view === "player" && <section className="panel-card answer-card">
-          <label className="field">Играч<select value={selectedPlayer} onChange={e => setSelectedPlayer(Number(e.target.value))}>{players.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-          <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Избери своя отговор и го заключи.</p></div>
-          <label className="field">Заглавие на песента<input value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Въведи заглавие"/></label>
-          <button className="primary submit" onClick={submit}><Check size={16}/> Заключи отговора</button>
-          {players.find(p => p.id === selectedPlayer)?.ready && <p className="success-note">Отговорът е заключен.</p>}
-        </section>}
-
       </section>
     </main>}
     <footer><span>РИТЪМ · ПРОТОТИП 0.1</span><span>{authStatus === "error" ? authError : "Създадено за музикални вечери ♫"}</span></footer>
