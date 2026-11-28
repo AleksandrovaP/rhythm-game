@@ -35,6 +35,23 @@ export async function joinGame(
   return data as RoomMembership;
 }
 
+export async function startGame(gameId: string): Promise<void> {
+  const { error } = await supabase.rpc("start_game", {
+    p_game_id: gameId,
+  });
+  if (error) throw error;
+}
+
+export async function getRoomStatus(
+  gameId: string,
+): Promise<"waiting" | "playing" | "finished"> {
+  const { data, error } = await supabase.rpc("get_game_status", {
+    p_game_id: gameId,
+  });
+  if (error) throw error;
+  return data as "waiting" | "playing" | "finished";
+}
+
 export async function getRoomPlayers(gameId: string): Promise<RoomPlayer[]> {
   const { data, error } = await supabase.rpc("get_room_players", {
     p_game_id: gameId,
