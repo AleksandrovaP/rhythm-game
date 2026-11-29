@@ -745,12 +745,12 @@ export default function App() {
           <div className="tv-scoreboard">
             <h3>ТОЧКИ ПО РУНДОВЕ</h3>
             {displayState.players.length === 0 ? <p className="muted">Все още няма играчи.</p> : <>
-              <div className="tv-score-grid tv-score-head" style={{ gridTemplateColumns: `minmax(88px, 1.35fr) repeat(${Math.max(displayState.rounds.length, 1)}, minmax(0, 1fr)) minmax(48px, .9fr)` }}>
+              <div className="tv-score-grid tv-score-head" style={{ gridTemplateColumns: `minmax(180px, 2fr) repeat(${Math.max(displayState.rounds.length, 1)}, minmax(0, .8fr)) minmax(90px, 1fr)` }}>
                 <span>ИГРАЧ</span>
                 {displayState.rounds.map(r => <span key={r.round_number}>Р{r.round_number}</span>)}
                 <span>ОБЩО</span>
               </div>
-              {displayState.players.map((p, i) => <div className="tv-score-grid tv-score-row" key={p.id} style={{ gridTemplateColumns: `minmax(88px, 1.35fr) repeat(${Math.max(displayState.rounds.length, 1)}, minmax(0, 1fr)) minmax(48px, .9fr)` }}>
+              {displayState.players.map((p, i) => <div className="tv-score-grid tv-score-row" key={p.id} style={{ gridTemplateColumns: `minmax(180px, 2fr) repeat(${Math.max(displayState.rounds.length, 1)}, minmax(0, .8fr)) minmax(90px, 1fr)` }}>
                 <b><span className="tv-score-rank">#{i + 1}</span> {p.nickname}</b>
                 {displayState.rounds.map(r => <span key={r.round_number}>{p.round_scores.find(s => s.round_number === r.round_number)?.score ?? 0}</span>)}
                 <strong>{p.score}</strong>
