@@ -90,6 +90,7 @@ export default function App() {
   const [availableSongCount, setAvailableSongCount] = useState<number | null>(null);
   const [settingsCountError, setSettingsCountError] = useState<string | null>(null);
   const gameSettings: GameSettings = { roundCount, decades: selectedDecades, genres: selectedGenres };
+  const nicknameValid = hostName.trim().length > 0;
 
   useEffect(() => {
     if (authStatus !== "ready") return;
@@ -262,7 +263,7 @@ export default function App() {
   }, [currentRound?.round_id, currentRound?.status, room?.game_id, room?.player_id, room?.role, authUserId]);
 
   async function startGame() {
-    if (authStatus !== "ready") return;
+    if (!hostName.trim() || authStatus !== "ready") return;
     setRoomBusy(true);
     setRoomError(null);
     try {
@@ -296,7 +297,7 @@ export default function App() {
   }
 
   async function handleJoinGame() {
-    if (authStatus !== "ready") return;
+    if (!hostName.trim() || authStatus !== "ready") return;
     setRoomBusy(true);
     setRoomError(null);
     try {
@@ -443,6 +444,7 @@ export default function App() {
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
         <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
         <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} /></label>
+        {!nicknameValid && <p className="error-note" role="alert">Моля, въведете прякор.</p>}
         <div className={availableSongCount !== null && availableSongCount < roundCount ? "catalogue-status catalogue-status-error" : "catalogue-status"} role="status">
           {availableSongCount === null
             ? settingsCountError ? "Не можем да проверим каталога. Създаването на стая е временно недостъпно." : "Проверяваме колко песни отговарят на настройките…"
@@ -450,10 +452,10 @@ export default function App() {
               ? `Налични са ${availableSongCount} песни, а са нужни ${roundCount}. Намали рундовете или разшири избора.`
               : "Настройките са готови за игра."}
         </div>
-        <button className="primary big" onClick={startGame} disabled={authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
+        <button className="primary big" onClick={startGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
-        <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ЯРКАПЕПЕРУДА" /></label>
-        <button className="secondary" onClick={handleJoinGame} disabled={authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
+        <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
+        <button className="secondary" onClick={handleJoinGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
         <div className="eyebrow" style={{ marginTop: 22 }}>TV DISPLAY</div>
         <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ЯРКАПЕПЕРУДА" /></label>
         <button className="secondary" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length < 4}>Отвори TV Display <Tv size={16}/></button>
