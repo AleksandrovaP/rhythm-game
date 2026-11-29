@@ -224,6 +224,7 @@ export type DisplayState = {
     id: string;
     nickname: string;
     score: number;
+    submitted: boolean;
     round_scores: Array<{ round_number: number; score: number }>;
   }>;
 };
