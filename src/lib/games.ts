@@ -1,5 +1,11 @@
 import { supabase } from "./supabase";
 
+export type GameSettings = {
+  roundCount: 10 | 15 | 20 | 30;
+  decades: number[];
+  genres: string[];
+};
+
 export type RoomMembership = {
   game_id: string;
   room_code: string;
@@ -27,9 +33,18 @@ export type RoomPlayer = {
   joined_at: string;
 };
 
-export async function createGame(nickname: string): Promise<RoomMembership> {
+export async function getAvailableSongCount(settings: GameSettings): Promise<number> {
+  const { data, error } = await supabase.rpc("get_available_song_count", {
+    p_settings: settings,
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+export async function createGame(nickname: string, settings: GameSettings): Promise<RoomMembership> {
   const { data, error } = await supabase.rpc("create_game", {
     p_nickname: nickname,
+    p_settings: settings,
   });
   if (error) throw error;
   return data as RoomMembership;
