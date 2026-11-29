@@ -3,6 +3,17 @@ import { getOrCreateAnonymousSession } from "./lib/auth";
 import { createFirstRound, createGame, createNextRound, getAvailableSongCount, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getRoundPlayerStatuses, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type GameSettings, type RoomMembership, type RoomPlayer, getDisplayState, finishGameEarly, type DisplayState, type MyRoundAnswer, type RoundPlayerStatus } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles, Flag } from "lucide-react";
 
+function getDisplayCodeFromUrl(): string {
+  try {
+    return (new URLSearchParams(window.location.search).get("display") ?? "")
+      .trim()
+      .toLocaleUpperCase("bg-BG")
+      .replace(/\\s+/g, "");
+  } catch {
+    return "";
+  }
+}
+
 function spotifyPlayHref(round: CurrentRound): string {
   const existing = round.spotify_url ?? "";
   if (/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]+/.test(existing)) return existing;
@@ -16,6 +27,7 @@ function spotifyPlayHref(round: CurrentRound): string {
 
 export default function App() {
   const [view, setView] = useState<"home" | "lobby" | "display">(() => {
+    if (getDisplayCodeFromUrl()) return "display";
     try { return sessionStorage.getItem("rhythm-room") ? "lobby" : "home"; } catch { return "home"; }
   });
   const [authStatus, setAuthStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -41,8 +53,8 @@ export default function App() {
   const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
   const [roundPlayerStatuses, setRoundPlayerStatuses] = useState<RoundPlayerStatus[]>([]);
   const [myRoundAnswer, setMyRoundAnswer] = useState<MyRoundAnswer | null>(null);
-  const [displayCode, setDisplayCode] = useState("");
-  const [displayConnectedCode, setDisplayConnectedCode] = useState("");
+  const [displayCode, setDisplayCode] = useState(() => getDisplayCodeFromUrl());
+  const [displayConnectedCode, setDisplayConnectedCode] = useState(() => getDisplayCodeFromUrl());
   const [displayState, setDisplayState] = useState<DisplayState | null>(null);
   const [displayError, setDisplayError] = useState<string | null>(null);
 
@@ -276,6 +288,9 @@ export default function App() {
     }
     setDisplayError(null);
     setDisplayState(null);
+    const url = new URL(window.location.href);
+    url.searchParams.set("display", code);
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     setDisplayConnectedCode(code);
     setView("display");
   }
@@ -647,7 +662,15 @@ export default function App() {
       <section className="main-panel">
         <div className="page-title">
           <div><div className="eyebrow">TV DISPLAY · СТАЯ {displayConnectedCode}</div><h1>Голям екран</h1></div>
-          <button className="secondary" onClick={() => { setDisplayConnectedCode(""); setDisplayState(null); setDisplayError(null); setView("home"); }}>Изход</button>
+          <button className="secondary" onClick={() => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("display");
+            window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+            setDisplayConnectedCode("");
+            setDisplayState(null);
+            setDisplayError(null);
+            setView("home");
+          }}>Изход</button>
         </div>
         {displayError && <p className="error-note">{displayError}</p>}
         {!displayState && !displayError && <p className="muted">Свързване със стаята…</p>}
