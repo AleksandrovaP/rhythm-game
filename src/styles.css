@@ -125,3 +125,43 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 
 
 .display-cover{display:block;width:clamp(120px,18vw,220px);height:clamp(120px,18vw,220px);object-fit:cover;border-radius:16px;margin:18px auto 22px;box-shadow:0 12px 40px #0008}
+
+
+/* TV scoreboard: prioritize legibility and the player list over decoration. */
+.tv-app-shell .tv-scoreboard{
+  flex:1 1 auto;
+  max-height:58%;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  padding-top:clamp(5px,.8vh,10px);
+}
+.tv-app-shell .tv-scoreboard h3{
+  flex:0 0 auto;
+  font-size:clamp(11px,1.45vh,16px);
+  letter-spacing:clamp(1px,.18vw,2px);
+  margin:0 0 clamp(5px,.9vh,11px);
+}
+.tv-app-shell .tv-score-grid{gap:clamp(5px,.8vw,12px)}
+.tv-app-shell .tv-score-head{
+  flex:0 0 auto;
+  font-size:clamp(10px,1.35vh,15px);
+  padding:clamp(5px,.75vh,9px) 0;
+}
+.tv-app-shell .tv-score-row{
+  flex:1 1 auto;
+  min-height:0;
+  font-size:clamp(16px,2.35vh,28px);
+  line-height:1.15;
+  padding:clamp(5px,.9vh,11px) 0;
+}
+.tv-app-shell .tv-score-grid>b{font-weight:700}
+.tv-app-shell .tv-score-rank{margin-right:clamp(5px,.65vw,10px)}
+.tv-app-shell .tv-score-grid>strong{font-size:1.12em}
+.tv-app-shell .display-center{flex:0 1 auto}
+@media(max-height:520px){
+  .tv-app-shell .tv-scoreboard{max-height:62%;padding-top:3px}
+  .tv-app-shell .tv-scoreboard h3{font-size:10px;margin-bottom:3px}
+  .tv-app-shell .tv-score-head{font-size:9px;padding:2px 0}
+  .tv-app-shell .tv-score-row{font-size:clamp(13px,2.4vh,18px);padding:2px 0}
+}
