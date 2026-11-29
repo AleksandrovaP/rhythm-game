@@ -74,6 +74,7 @@ export default function App() {
   const [displayConnectedCode, setDisplayConnectedCode] = useState(() => getDisplayCodeFromUrl());
   const [displayState, setDisplayState] = useState<DisplayState | null>(null);
   const [displayError, setDisplayError] = useState<string | null>(null);
+  const [displayCoverUrl, setDisplayCoverUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -234,6 +235,33 @@ export default function App() {
       window.clearInterval(pollId);
     };
   }, [view, displayConnectedCode]);
+
+  useEffect(() => {
+    const round = displayState?.round;
+    if (view !== "display" || round?.status !== "revealed" || !round.song_artist || !round.song_title) {
+      setDisplayCoverUrl(null);
+      return;
+    }
+
+    let active = true;
+    setDisplayCoverUrl(null);
+    const params = new URLSearchParams({
+      artist: round.song_artist,
+      title: round.song_title,
+      year: String(round.release_year ?? ""),
+      cover: "1",
+    });
+    fetch(`/api/spotify/resolve?${params.toString()}`)
+      .then(async (response) => {
+        if (!response.ok) return null;
+        const data = await response.json() as { cover_url?: string | null };
+        return typeof data.cover_url === "string" && data.cover_url.startsWith("https://") ? data.cover_url : null;
+      })
+      .then((url) => { if (active) setDisplayCoverUrl(url); })
+      .catch(() => { if (active) setDisplayCoverUrl(null); });
+
+    return () => { active = false; };
+  }, [view, displayState?.round?.round_number, displayState?.round?.status, displayState?.round?.song_artist, displayState?.round?.song_title, displayState?.round?.release_year]);
 
   useEffect(() => {
     let active = true;
@@ -703,6 +731,7 @@ export default function App() {
           <div className="display-center">
             <div className="big-note"><Music2 size={46}/></div>
             {displayState.round?.status === "revealed" ? <>
+              {displayCoverUrl && <img className="display-cover" src={displayCoverUrl} alt={`Обложка на ${displayState.round.song_title}`} />}
               <h1>{displayState.round.song_title}</h1>
               <h2>{displayState.round.song_artist}</h2>
               <div className="year-reveal">{displayState.round.release_year}</div>
