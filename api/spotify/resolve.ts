@@ -100,6 +100,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         name: string;
         artists: Array<{ name: string }>;
         popularity?: number;
+        album?: { images?: Array<{ url: string }> };
       }> };
     };
     const wantedTitle = normalize(title);
@@ -123,6 +124,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
 
     const selected = matches.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))[0];
+    if (read("cover") === "1") {
+      const coverUrl = selected.album?.images?.[0]?.url ?? null;
+      res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
+      return res.status(200).send(JSON.stringify({ cover_url: coverUrl }));
+    }
     return res.redirect(302, `https://open.spotify.com/track/${selected.id}`);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected Spotify resolver error.";
