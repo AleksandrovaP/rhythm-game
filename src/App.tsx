@@ -455,7 +455,7 @@ export default function App() {
         <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
         <button className="secondary" onClick={handleJoinGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
         <div className="eyebrow" style={{ marginTop: 22 }}>TV DISPLAY</div>
-        <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ЯРКАПЕПЕРУДА" /></label>
+        <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
         <button className="secondary" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length < 4}>Отвори TV Display <Tv size={16}/></button>
         {displayError && <p className="error-note">{displayError}</p>}
         {roomError && <p className="error-note">{roomError}</p>}
