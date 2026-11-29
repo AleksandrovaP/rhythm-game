@@ -17,6 +17,7 @@ export type CurrentRound = {
   release_year?: number | null;
   spotify_url?: string | null;
   spotify_opened_at?: string | null;
+  ai_fallback?: boolean;
 };
 
 export type RoomPlayer = {
@@ -104,6 +105,23 @@ export async function submitRoundAnswer(
     p_guessed_title: title,
   });
   if (error) throw error;
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) {
+    await supabase.rpc("mark_my_round_ai_fallback", { p_round_id: roundId });
+    return;
+  }
+  try {
+    const response = await fetch("/api/evaluate-answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ roundId }),
+    });
+    if (!response.ok) throw new Error("AI evaluation unavailable");
+  } catch {
+    await supabase.rpc("mark_my_round_ai_fallback", { p_round_id: roundId });
+  }
 }
 
 export async function getRoundAnswerStatus(
