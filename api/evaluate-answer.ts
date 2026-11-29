@@ -36,7 +36,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     const { data: userData, error: userError } = await callerClient.auth.getUser(token);
     if (userError || !userData.user) return res.status(401).json({ error: "Unauthorized" });
     const serviceClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: target, error: targetError } = await serviceClient.rpc("get_my_round_answer_key", { p_round_id: body.roundId });
+    const { data: target, error: targetError } = await serviceClient.rpc("get_my_round_answer_key", { p_round_id: body.roundId, p_user_id: userData.user.id });
     if (targetError || !target?.artist || !target?.title) return fallback();
 
     const { data: answer, error: answerError } = await callerClient.rpc("get_my_round_answer", { p_round_id: body.roundId });
