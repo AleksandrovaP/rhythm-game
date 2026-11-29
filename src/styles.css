@@ -79,3 +79,5 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .round-player-status .status{font-size:11px;font-weight:700}
 .round-player-status .status.pending{color:#aaa8b8}
 .player-round-status-list{margin-top:24px}
+
+.early-finish-card{margin-top:16px;border-color:#e6a56b45}.early-finish-button{width:100%;display:flex;align-items:center;justify-content:center;gap:9px}.early-finish-button:disabled{opacity:.65}
