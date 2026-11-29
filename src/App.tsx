@@ -690,9 +690,11 @@ export default function App() {
           <p className="muted">Класирането се обновява автоматично. Изчакай водещия да започне следващия рунд.</p>
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
-        {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card">
-          <div className="eyebrow">РУНД {currentRound.round_number}</div>
-          <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Постави песента на времевата линия и попълни каквото знаеш.</p></div>
+        {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card player-active-answer-card">
+          <div className="player-answer-topline">
+            <div className="eyebrow">РУНД {currentRound.round_number}</div>
+            <span className="player-answer-prompt"><span className="equalizer">▂ ▅ ▇ ▅ ▂</span> Слушай внимателно</span>
+          </div>
           <label className="field">Година на издаване <strong>{answerYear}</strong>
             <div className="answer-year-controls">
               <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => {
@@ -728,18 +730,22 @@ export default function App() {
               setAnswerTitle(title);
               sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year: answerYear, artist: answerArtist, title }));
             }} placeholder="Как се казва песента?" disabled={answerSubmitted}/></label>
-          <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy || !answerHydrated}>
-            <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
-          </button>
-          {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай водещия да разкрие песента.</p>}
-          <div className="round-player-status-list player-round-status-list">
-            <div className="eyebrow">СТАТУС НА ИГРАЧИТЕ</div>
-            {roundPlayerStatuses.map((player) => <div className="round-player-status" key={player.player_id}>
-              <b>{player.nickname}{player.player_id === room.player_id ? " · ти" : ""}</b>
-              <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Отговорил" : "Мисли"}</span>
-            </div>)}
+          <details className="player-round-status-details">
+            <summary><span>{roundPlayerStatuses.filter((player) => player.submitted).length} от {roundPlayerStatuses.length} отговорили</span><span className="player-round-status-hint">Статус на играчите</span></summary>
+            <div className="round-player-status-list player-round-status-list">
+              {roundPlayerStatuses.map((player) => <div className="round-player-status" key={player.player_id}>
+                <b>{player.nickname}{player.player_id === room.player_id ? " · ти" : ""}</b>
+                <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Отговорил" : "Мисли"}</span>
+              </div>)}
+            </div>
+          </details>
+          <div className="player-answer-submit-dock">
+            <button className="primary submit" onClick={handleSubmitRoundAnswer} disabled={answerSubmitted || roomBusy || !answerHydrated}>
+              <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
+            </button>
+            {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай водещия да разкрие песента.</p>}
+            {roomError && <p className="error-note">{roomError}</p>}
           </div>
-          {roomError && <p className="error-note">{roomError}</p>}
         </section>}
         {room.role === "player" && !currentRound && <p className="microcopy">{roomStatus !== "playing" ? "Бутонът за старт е достъпен само за водещия." : "Играта е стартирана. Изчакваме водещия да избере песен…"}</p>}
         <button className="secondary" onClick={leaveRoom}>Напусни стаята</button>
