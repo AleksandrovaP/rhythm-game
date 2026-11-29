@@ -71,3 +71,11 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .round-actions>.round-action-next:disabled{opacity:.72;background:transparent;border:1px solid #ffffff35;color:#aaa8b8}
 .round-actions>.round-action-complete:disabled{opacity:.82;background:#a5e66b18;border:1px solid #a5e66b45;color:#b8d99a}
 .round-actions>.round-action-hint{margin:2px 0 0;max-width:none}
+
+
+.round-player-status-list{margin-top:16px;border-top:1px solid #ffffff12;padding-top:8px}
+.round-player-status{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff12;font-size:12px}
+.round-player-status b{font-weight:600;color:#f5f4f8}
+.round-player-status .status{font-size:11px;font-weight:700}
+.round-player-status .status.pending{color:#aaa8b8}
+.player-round-status-list{margin-top:24px}
