@@ -445,13 +445,11 @@ export default function App() {
         <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
         <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} /></label>
         {!nicknameValid && <p className="error-note" role="alert">Моля, въведете прякор.</p>}
-        <div className={availableSongCount !== null && availableSongCount < roundCount ? "catalogue-status catalogue-status-error" : "catalogue-status"} role="status">
+        {(availableSongCount === null || availableSongCount < roundCount) && <div className={availableSongCount !== null ? "catalogue-status catalogue-status-error" : "catalogue-status"} role="status">
           {availableSongCount === null
             ? settingsCountError ? "Не можем да проверим каталога. Създаването на стая е временно недостъпно." : "Проверяваме колко песни отговарят на настройките…"
-            : availableSongCount < roundCount
-              ? `Налични са ${availableSongCount} песни, а са нужни ${roundCount}. Намали рундовете или разшири избора.`
-              : "Настройките са готови за игра."}
-        </div>
+            : `Налични са ${availableSongCount} песни, а са нужни ${roundCount}. Намали рундовете или разшири избора.`}
+        </div>}
         <button className="primary big" onClick={startGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
         <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
