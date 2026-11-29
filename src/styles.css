@@ -190,3 +190,33 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .tv-app-shell .tv-round-score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,.3vh,4px);white-space:nowrap}
 .tv-app-shell .tv-round-score>b{font-weight:700}
 .tv-app-shell .tv-round-score>small{font-size:clamp(7px,.85vh,10px);line-height:1;color:#aaa8b8;font-variant-numeric:tabular-nums}
+
+
+/* Mobile-first participant answer screen: keep attention on the three answer fields. */
+.player-active-answer-card{max-width:560px}
+.player-answer-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.player-answer-prompt{display:flex;align-items:center;gap:8px;color:#b8d99a;font-size:12px;font-weight:600}
+.player-answer-prompt .equalizer{font-size:15px;color:#a5e66b;letter-spacing:1px}
+.player-active-answer-card>.field{margin:16px 0}
+.player-active-answer-card>.field:first-of-type{margin-top:12px}
+.player-active-answer-card .answer-year-controls input[type="range"]{accent-color:#a5e66b}
+.player-round-status-details{margin:18px 0 4px;border-top:1px solid #ffffff18;border-bottom:1px solid #ffffff18}
+.player-round-status-details summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 2px;cursor:pointer;color:#a5e66b;font-size:12px;font-weight:700}
+.player-round-status-details summary::-webkit-details-marker{display:none}
+.player-round-status-details summary:after{content:"⌄";font-size:16px;color:#aaa8b8;transition:transform .18s ease}
+.player-round-status-details[open] summary:after{transform:rotate(180deg)}
+.player-round-status-hint{margin-left:auto;color:#858394;font-size:10px;font-weight:500}
+.player-round-status-details .player-round-status-list{margin:0;padding:0 2px 6px;border:0}
+.player-answer-submit-dock{position:sticky;bottom:0;z-index:3;margin:10px -2px -2px;padding:12px 2px calc(2px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent 0%,#20222f 22%,#20222f 100%)}
+.player-answer-submit-dock .submit{margin:0;min-height:48px}
+.player-answer-submit-dock .success-note,.player-answer-submit-dock .error-note{margin:9px 0 0}
+@media(max-width:600px){
+  .player-active-answer-card{padding:16px 15px 12px;margin:0 auto}
+  .player-answer-topline{margin-bottom:8px}
+  .player-active-answer-card>.field{margin:14px 0}
+  .player-active-answer-card>.field input:not([type="range"]){min-height:46px}
+  .player-active-answer-card .answer-year-controls{gap:9px}
+  .player-active-answer-card .answer-year-number{min-height:44px}
+  .player-round-status-details{margin-top:14px}
+  .player-answer-submit-dock{margin-top:6px}
+}
