@@ -667,9 +667,20 @@ export default function App() {
               <h1>Очакваме началото</h1><p>Класацията ще се появи, когато играчите се присъединят.</p>
             </>}
           </div>
-          <div className="leaderboard"><h3>КЛАСАЦИЯ</h3>
-            {displayState.players.map((p, i) => <div className="leader-row" key={p.id}><span className="rank">#{i + 1}</span><b>{p.nickname}</b><span>{p.score} т.</span></div>)}
-            {displayState.players.length === 0 && <p className="muted">Все още няма играчи.</p>}
+          <div className="tv-scoreboard">
+            <h3>ТОЧКИ ПО РУНДОВЕ</h3>
+            {displayState.players.length === 0 ? <p className="muted">Все още няма играчи.</p> : <>
+              <div className="tv-score-grid tv-score-head" style={{ gridTemplateColumns: `minmax(110px, 1.5fr) repeat(${Math.max(displayState.rounds.length, 1)}, minmax(34px, 1fr)) minmax(58px, 1.1fr)` }}>
+                <span>ИГРАЧ</span>
+                {displayState.rounds.map(r => <span key={r.round_number}>Р{r.round_number}</span>)}
+                <span>ОБЩО</span>
+              </div>
+              {displayState.players.map((p, i) => <div className="tv-score-grid tv-score-row" key={p.id} style={{ gridTemplateColumns: `minmax(110px, 1.5fr) repeat(${Math.max(displayState.rounds.length, 1)}, minmax(34px, 1fr)) minmax(58px, 1.1fr)` }}>
+                <b><span className="tv-score-rank">#{i + 1}</span> {p.nickname}</b>
+                {displayState.rounds.map(r => <span key={r.round_number}>{p.round_scores.find(s => s.round_number === r.round_number)?.score ?? 0}</span>)}
+                <strong>{p.score}</strong>
+              </div>)}
+            </>}
           </div>
         </section>}
       </section>
