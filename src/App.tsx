@@ -63,6 +63,7 @@ export default function App() {
   const [displayEntryError, setDisplayEntryError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
   const [answerYear, setAnswerYear] = useState(2000);
+  const [answerYearInput, setAnswerYearInput] = useState("2000");
   const [answerArtist, setAnswerArtist] = useState("");
   const [answerTitle, setAnswerTitle] = useState("");
   const [answerSubmitted, setAnswerSubmitted] = useState(false);
@@ -268,6 +269,7 @@ export default function App() {
     setAnswerSubmitted(false);
     setAnswerHydrated(false);
     setAnswerYear(2000);
+    setAnswerYearInput("2000");
     setAnswerArtist("");
     setAnswerTitle("");
     setMyRoundAnswer(null);
@@ -282,6 +284,7 @@ export default function App() {
         if (answer.submitted) {
           setAnswerSubmitted(true);
           setAnswerYear(answer.timeline_position ?? 2000);
+          setAnswerYearInput(String(answer.timeline_position ?? 2000));
           setAnswerArtist(answer.guessed_artist ?? "");
           setAnswerTitle(answer.guessed_title ?? "");
           if (currentRound.status === "revealed") setMyRoundAnswer(answer);
@@ -292,6 +295,7 @@ export default function App() {
             try {
               const draft = JSON.parse(raw) as { year?: number; artist?: string; title?: string };
               setAnswerYear(draft.year ?? 2000);
+              setAnswerYearInput(String(draft.year ?? 2000));
               setAnswerArtist(draft.artist ?? "");
               setAnswerTitle(draft.title ?? "");
             } catch { sessionStorage.removeItem(key); }
@@ -677,11 +681,29 @@ export default function App() {
           <div className="eyebrow">РУНД {currentRound.round_number}</div>
           <div className="mystery"><div className="equalizer">▂ ▅ ▇ ▅ ▂</div><div className="eyebrow">КОЯ Е ПЕСЕНТА?</div><h2>Слушай внимателно…</h2><p>Постави песента на времевата линия и попълни каквото знаеш.</p></div>
           <label className="field">Година на издаване <strong>{answerYear}</strong>
-            <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => {
-              const year = Number(e.target.value);
-              setAnswerYear(year);
-              sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year, artist: answerArtist, title: answerTitle }));
-            }} disabled={answerSubmitted}/>
+            <div className="answer-year-controls">
+              <input type="range" min="1950" max="2026" step="1" value={answerYear} onChange={e => {
+                const year = Number(e.target.value);
+                setAnswerYear(year);
+                setAnswerYearInput(String(year));
+                sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year, artist: answerArtist, title: answerTitle }));
+              }} disabled={answerSubmitted}/>
+              <input className="answer-year-number" type="number" inputMode="numeric" min="1950" max="2026" step="1" aria-label="Година на издаване" value={answerYearInput} onChange={e => {
+                const value = e.target.value;
+                setAnswerYearInput(value);
+                const year = Number(value);
+                if (/^\\d{4}$/.test(value) && year >= 1950 && year <= 2026) {
+                  setAnswerYear(year);
+                  sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year, artist: answerArtist, title: answerTitle }));
+                }
+              }} onBlur={() => {
+                const parsed = Number(answerYearInput);
+                const year = Number.isFinite(parsed) && parsed >= 1950 && parsed <= 2026 ? Math.round(parsed) : answerYear;
+                setAnswerYear(year);
+                setAnswerYearInput(String(year));
+                sessionStorage.setItem(`rhythm-answer-draft:${authUserId}:${room.game_id}:${room.player_id}:${currentRound.round_id}`, JSON.stringify({ year, artist: answerArtist, title: answerTitle }));
+              }} disabled={answerSubmitted}/>
+            </div>
           </label>
           <label className="field">Изпълнител<input value={answerArtist} onChange={e => {
               const artist = e.target.value;
