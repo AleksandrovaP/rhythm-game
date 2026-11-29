@@ -224,7 +224,7 @@ export default function App() {
   }
 
   function openDisplay() {
-    const code = displayCode.trim().toUpperCase();
+    const code = displayCode.trim().toLocaleUpperCase("bg-BG").replace(/\\s+/g, "");
     if (code.length < 4 || code.length > 32) {
       setDisplayError("Въведи валидна дума за стаята.");
       return;
@@ -371,10 +371,10 @@ export default function App() {
         </div>
         <button className="primary big" onClick={startGame} disabled={authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
-        <label className="field">Код на стаята<input maxLength={6} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\\s+/g, ""))} placeholder="Напр. ЯРКАПЕПЕРУДА" /></label>
+        <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\\s+/g, ""))} placeholder="Напр. ЯРКАПЕПЕРУДА" /></label>
         <button className="secondary" onClick={handleJoinGame} disabled={authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
         <div className="eyebrow" style={{ marginTop: 22 }}>TV DISPLAY</div>
-        <label className="field">Код на стаята за големия екран<input maxLength={6} value={displayCode} onChange={e => setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\\s+/g, ""))} placeholder="Напр. ЯРКАПЕПЕРУДА" /></label>
+        <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\\s+/g, ""))} placeholder="Напр. ЯРКАПЕПЕРУДА" /></label>
         <button className="secondary" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length < 4}>Отвори TV Display <Tv size={16}/></button>
         {displayError && <p className="error-note">{displayError}</p>}
         {roomError && <p className="error-note">{roomError}</p>}
