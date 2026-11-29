@@ -25,10 +25,9 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     return res.status(200).json({ fallback: true });
   };
 
-  // AI is deliberately limited to Preview deployments. Production always keeps
-  // the existing deterministic judging until explicitly enabled in a later release.
-  if (process.env.VERCEL_ENV !== "preview" ||
-      !process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  // Run AI evaluation in Production. If any required secret is missing, keep
+  // the deterministic scoring fallback rather than blocking answer submission.
+  if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return fallback();
   }
 
