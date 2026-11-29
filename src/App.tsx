@@ -79,6 +79,7 @@ export default function App() {
   const gameSettings: GameSettings = { roundCount, decades: selectedDecades, genres: selectedGenres };
 
   useEffect(() => {
+    if (authStatus !== "ready") return;
     let active = true;
     setAvailableSongCount(null);
     setSettingsCountError(null);
@@ -88,7 +89,7 @@ export default function App() {
         if (active) setSettingsCountError(error instanceof Error ? error.message : "Неуспешна проверка на каталога.");
       });
     return () => { active = false; };
-  }, [roundCount, selectedDecades, selectedGenres]);
+  }, [authStatus, roundCount, selectedDecades, selectedGenres]);
 
   useEffect(() => {
     if (!room) return;
