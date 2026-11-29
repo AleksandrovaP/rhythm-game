@@ -108,3 +108,17 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .tv-app-shell .leaderboard .leader-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tv-app-shell .leaderboard .muted{font-size:clamp(10px,1.4vh,14px);margin:0}
 @media(max-height:520px){.tv-app-shell .page-title{margin-bottom:5px}.tv-app-shell .display-screen{padding:8px 14px}.tv-app-shell .display-center{gap:3px}.tv-app-shell .leaderboard{max-height:42%}}
+
+
+/* Compact per-round score matrix for the TV display. */
+.tv-app-shell .tv-scoreboard{flex:0 1 auto;min-height:0;max-height:42%;width:100%;overflow:hidden;margin:0 auto}
+.tv-app-shell .tv-scoreboard h3{font-size:clamp(8px,1vh,10px);letter-spacing:2px;color:#a5e66b;margin:0 0 clamp(3px,.6vh,7px)}
+.tv-app-shell .tv-score-grid{display:grid;align-items:center;gap:clamp(3px,.65vw,9px);width:100%;min-width:0}
+.tv-app-shell .tv-score-head{font-size:clamp(7px,.95vh,10px);letter-spacing:.5px;color:#a5e66b;padding:clamp(3px,.5vh,6px) 0;border-bottom:1px solid #ffffff24}
+.tv-app-shell .tv-score-row{font-size:clamp(9px,1.35vh,15px);line-height:1.1;padding:clamp(4px,.7vh,8px) 0;border-bottom:1px solid #ffffff12}
+.tv-app-shell .tv-score-grid>span,.tv-app-shell .tv-score-grid>strong{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tv-app-shell .tv-score-grid>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-app-shell .tv-score-grid>strong{color:#a5e66b}
+.tv-app-shell .tv-score-rank{color:#a5e66b;margin-right:clamp(2px,.4vw,6px)}
+.tv-app-shell .tv-scoreboard .muted{font-size:clamp(10px,1.4vh,14px);margin:0}
+@media(max-height:520px){.tv-app-shell .tv-scoreboard{max-height:46%}.tv-app-shell .tv-score-row{padding:2px 0}}
