@@ -34,3 +34,17 @@ npm run build
 4. Публикуване във Vercel.
 
 Каталогът с песни е демонстрационен и трябва да бъде проверен преди реална игра.
+
+## Supabase setup (development)
+
+1. Copy `.env.example` to `.env.local`.
+2. Set `VITE_SUPABASE_URL` to the project's Supabase URL.
+3. Set `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key (or legacy anon key).
+4. In Supabase Authentication, enable Anonymous Sign-Ins.
+
+Only the public publishable/anon key belongs in this browser app. Never put a
+Supabase service-role or secret key in a `VITE_*` variable or commit it to Git.
+
+The Supabase client is initialized in `src/lib/supabase.ts`. This step only
+prepares the client; game CRUD, authorization policies, and realtime flows are
+not implemented yet.
