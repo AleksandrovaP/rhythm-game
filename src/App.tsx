@@ -14,6 +14,21 @@ function getDisplayCodeFromUrl(): string {
   }
 }
 
+function joinErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("Room not found")) return "Не откриваме стая с този код. Провери го и опитай отново.";
+  if (message.includes("Game has already started")) return "Тази игра вече е започнала и не приема нови участници.";
+  if (message.includes("Game has already finished")) return "Тази игра вече е приключила.";
+  if (message.includes("already joined")) return "Вече си участник в тази стая.";
+  return "Неуспешно присъединяване към стаята. Опитай отново.";
+}
+
+function displayErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("Room not found")) return "Не откриваме стая с този код. Провери го и опитай отново.";
+  return "Неуспешно свързване с TV стаята. Провери кода и опитай отново.";
+}
+
 function spotifyPlayHref(round: CurrentRound): string {
   const existing = round.spotify_url ?? "";
   if (/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]+/.test(existing)) return existing;
@@ -44,6 +59,8 @@ export default function App() {
   const [roomStatus, setRoomStatus] = useState<"waiting" | "playing" | "finished">("waiting");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [roomError, setRoomError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [displayEntryError, setDisplayEntryError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
   const [answerYear, setAnswerYear] = useState(2000);
   const [answerArtist, setAnswerArtist] = useState("");
@@ -281,32 +298,38 @@ export default function App() {
     }
   }
 
-  function openDisplay() {
-    const code = displayCode.trim().toLocaleUpperCase("bg-BG").replace(/\s+/g, "");
+  async function openDisplay() {
+    const code = displayCode.trim().toLocaleUpperCase("bg-BG").replace(/\\s+/g, "");
+    setDisplayEntryError(null);
     if (code.length < 4 || code.length > 32) {
-      setDisplayError("Въведи валидна дума за стаята.");
+      setDisplayEntryError("Въведи валидна дума за стаята.");
       return;
     }
-    setDisplayError(null);
-    setDisplayState(null);
-    const url = new URL(window.location.href);
-    url.searchParams.set("display", code);
-    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-    setDisplayConnectedCode(code);
-    setView("display");
+    try {
+      const state = await getDisplayState(code);
+      setDisplayError(null);
+      setDisplayState(state);
+      const url = new URL(window.location.href);
+      url.searchParams.set("display", code);
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+      setDisplayConnectedCode(code);
+      setView("display");
+    } catch (error) {
+      setDisplayEntryError(displayErrorMessage(error));
+    }
   }
 
   async function handleJoinGame() {
     if (!hostName.trim() || authStatus !== "ready") return;
     setRoomBusy(true);
-    setRoomError(null);
+    setJoinError(null);
     try {
       const membership = await joinGame(roomCodeInput, hostName);
       setRoom(membership);
       sessionStorage.setItem("rhythm-room", JSON.stringify(membership));
       setView("lobby");
     } catch (error) {
-      setRoomError(error instanceof Error ? error.message : "Неуспешно присъединяване към стаята.");
+      setJoinError(joinErrorMessage(error));
     } finally {
       setRoomBusy(false);
     }
@@ -454,11 +477,12 @@ export default function App() {
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
         <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
         <button className="secondary" onClick={handleJoinGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
+        {joinError && <p className="error-note" role="alert">{joinError}</p>}
         <div className="eyebrow" style={{ marginTop: 22 }}>TV DISPLAY</div>
         <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
         <button className="secondary" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length < 4}>Отвори TV Display <Tv size={16}/></button>
-        {displayError && <p className="error-note">{displayError}</p>}
-        {roomError && <p className="error-note">{roomError}</p>}
+        {displayEntryError && <p className="error-note" role="alert">{displayEntryError}</p>}
+        {roomError && <p className="error-note" role="alert">{roomError}</p>}
         {authStatus !== "ready" && <p className="muted">Изчакай връзката със сървъра, преди да създадеш или да отвориш стая.</p>}
       </section>
       <section className="setup-card">
