@@ -225,6 +225,7 @@ export type DisplayState = {
     nickname: string;
     score: number;
     submitted: boolean;
+    current_round_answer: { artist: string | null; title: string | null; year: number | null } | null;
     round_scores: Array<{ round_number: number; score: number }>;
   }>;
 };
