@@ -75,6 +75,14 @@ export async function startGame(gameId: string): Promise<void> {
   if (error) throw error;
 }
 
+export async function finishGameEarly(gameId: string): Promise<{ status: "finished"; current_round_scored: boolean; round_number?: number }> {
+  const { data, error } = await supabase.rpc("finish_game_early", {
+    p_game_id: gameId,
+  });
+  if (error) throw error;
+  return data as { status: "finished"; current_round_scored: boolean; round_number?: number };
+}
+
 export async function createFirstRound(gameId: string): Promise<CurrentRound> {
   const { data, error } = await supabase.rpc("create_first_round", {
     p_game_id: gameId,
