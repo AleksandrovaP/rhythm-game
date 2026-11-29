@@ -138,6 +138,51 @@ export default function App() {
       void channel.unsubscribe();
     };
   }, [room]);
+  // Keep the TV display awake while the dedicated display view is open.
+  // Browsers release the lock when the document becomes hidden, so request it again
+  // when the TV browser brings the page back to the foreground.
+  useEffect(() => {
+    if (view !== "display" || !displayConnectedCode || !("wakeLock" in navigator)) return;
+
+    let active = true;
+    let wakeLock: WakeLockSentinel | null = null;
+
+    const requestWakeLock = async () => {
+      if (!active || document.visibilityState !== "visible" || wakeLock) return;
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => {
+          wakeLock = null;
+          if (active && document.visibilityState === "visible") {
+            void requestWakeLock();
+          }
+        });
+      } catch {
+        // Some TV browsers do not support or permit Screen Wake Lock.
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") void requestWakeLock();
+      else {
+        const currentLock = wakeLock;
+        wakeLock = null;
+        if (currentLock) void currentLock.release().catch(() => undefined);
+      }
+    };
+
+    void requestWakeLock();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      const currentLock = wakeLock;
+      wakeLock = null;
+      if (currentLock) void currentLock.release().catch(() => undefined);
+    };
+  }, [view, displayConnectedCode]);
+
   useEffect(() => {
     if (view !== "display" || !displayConnectedCode) return;
     let active = true;
