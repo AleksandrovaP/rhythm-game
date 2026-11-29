@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getAvailableSongCount, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getRoundPlayerStatuses, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type GameSettings, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState, type MyRoundAnswer, type RoundPlayerStatus } from "./lib/games";
-import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
+import { createFirstRound, createGame, createNextRound, getAvailableSongCount, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getRoundPlayerStatuses, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type GameSettings, type RoomMembership, type RoomPlayer, getDisplayState, finishGameEarly, type DisplayState, type MyRoundAnswer, type RoundPlayerStatus } from "./lib/games";
+import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles, Flag } from "lucide-react";
 
 function spotifyPlayHref(round: CurrentRound): string {
   const existing = round.spotify_url ?? "";
@@ -300,6 +300,27 @@ export default function App() {
     }
   }
 
+  async function handleFinishGameEarly() {
+    if (!room || room.role !== "host" || roomBusy || roomStatus !== "playing") return;
+    if (!window.confirm("Сигурен ли си, че искаш да приключиш играта сега? Ако всички играчи са подали отговор за текущия рунд, той ще бъде зачетен. В противен случай ще бъде пропуснат.")) return;
+    setRoomBusy(true);
+    setRoomError(null);
+    try {
+      await finishGameEarly(room.game_id);
+      const [players, status] = await Promise.all([
+        getRoomPlayers(room.game_id),
+        getRoomStatus(room.game_id),
+      ]);
+      setRoomPlayers(players);
+      setRoomStatus(status);
+      setCurrentRound(null);
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Неуспешно приключване на играта.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
   async function handleSubmitRoundAnswer() {
     if (!room || room.role !== "player" || !currentRound || answerSubmitted || roomBusy) return;
     if (!answerArtist.trim() && !answerTitle.trim()) {
@@ -436,7 +457,7 @@ export default function App() {
         </section>}
         {roomStatus === "finished" && <section className="panel-card">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
-          <h2>Браво! Всички налични песни са изиграни.</h2>
+          <h2>Играта приключи!</h2>
           <p className="muted">Финално класиране</p>
           {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}</b><span>{player.score} т.</span></div>)}
         </section>}
@@ -497,6 +518,15 @@ export default function App() {
           </div>
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
+        {room.role === "host" && roomStatus === "playing" && <section className="panel-card early-finish-card">
+          <div className="eyebrow">УПРАВЛЕНИЕ НА ИГРАТА</div>
+          <h2>Искате ли да приключите по-рано?</h2>
+          <p className="microcopy">Всички завършени рундове се запазват. Текущият се зачита само ако всички играчи вече са подали отговор.</p>
+          <button className="secondary big early-finish-button" onClick={handleFinishGameEarly} disabled={roomBusy}>
+            <Flag size={16}/> {roomBusy ? "Приключване…" : "Приключи играта"}
+          </button>
+          {roomError && <p className="error-note">{roomError}</p>}
+        </section>}
         {room.role === "host" && currentRound && <section className="panel-card answer-progress">
           <div className="eyebrow">ОТГОВОРИ</div>
           <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
@@ -507,6 +537,11 @@ export default function App() {
               <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Готов" : "Мисли"}</span>
             </div>)}
           </div>}
+        </section>}
+        {room.role === "player" && roomStatus === "finished" && <section className="panel-card">
+          <div className="eyebrow">КРАЙ НА ИГРАТА</div>
+          <h2>Финално класиране</h2>
+          {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}{player.id === room.player_id ? " · ти" : ""}</b><span>{player.score} т.</span></div>)}
         </section>}
         {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
