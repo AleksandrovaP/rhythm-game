@@ -165,3 +165,10 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
   .tv-app-shell .tv-score-head{font-size:9px;padding:2px 0}
   .tv-app-shell .tv-score-row{font-size:clamp(13px,2.4vh,18px);padding:2px 0}
 }
+
+
+/* Shared submission wording and compact TV status indicator. */
+.tv-app-shell .tv-score-row>b{display:flex;align-items:center;gap:clamp(5px,.6vw,9px);overflow:hidden}
+.tv-app-shell .tv-player-status{flex:0 0 auto;font-size:clamp(8px,.95vh,12px);font-weight:700;letter-spacing:0;white-space:nowrap}
+.tv-app-shell .tv-player-status.submitted{color:#a5e66b}
+.tv-app-shell .tv-player-status.waiting{color:#aaa8b8}
