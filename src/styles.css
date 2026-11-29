@@ -63,3 +63,11 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
  .choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .choice{justify-content:flex-start;padding:7px 9px}
 }
+
+
+/* Host round actions: make the current step prominent and the next step secondary. */
+.round-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:18px}
+.round-actions>button{width:100%;transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,opacity .18s ease}
+.round-actions>.round-action-next:disabled{opacity:.72;background:transparent;border:1px solid #ffffff35;color:#aaa8b8}
+.round-actions>.round-action-complete:disabled{opacity:.82;background:#a5e66b18;border:1px solid #a5e66b45;color:#b8d99a}
+.round-actions>.round-action-hint{margin:2px 0 0;max-width:none}
