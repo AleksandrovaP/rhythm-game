@@ -91,7 +91,7 @@ export default function App() {
       });
     return () => { active = false; };
   }, []);
-  const [hostName, setHostName] = useState("Мария");
+  const [hostName, setHostName] = useState("");
   const [hideHostSongDetails, setHideHostSongDetails] = useState(false);
   const [roundCount, setRoundCount] = useState<GameSettings["roundCount"]>(15);
   const decadeOptions = [1970, 1980, 1990, 2000, 2010, 2020];
@@ -494,7 +494,7 @@ export default function App() {
         <div className="eyebrow"><Sparkles size={14}/> МУЗИКАЛНА ВЕЧЕР</div>
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
         <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
-        <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} /></label>
+        <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} placeholder="Напр. Мария" /></label>
         {!nicknameValid && <p className="error-note" role="alert">Моля, въведете прякор.</p>}
         {(availableSongCount === null || availableSongCount < roundCount) && <div className={availableSongCount !== null ? "catalogue-status catalogue-status-error" : "catalogue-status"} role="status">
           {availableSongCount === null
