@@ -357,7 +357,7 @@ export default function App() {
             ? settingsCountError ? "Не можем да проверим каталога. Създаването на стая е временно недостъпно." : "Проверяваме колко песни отговарят на настройките…"
             : availableSongCount < roundCount
               ? `Налични са ${availableSongCount} песни, а са нужни ${roundCount}. Намали рундовете или разшири избора.`
-              : `Готово за игра: ${availableSongCount} подходящи песни за ${roundCount} рунда.`}
+              : "Настройките са готови за игра."}
         </div>
         <button className="primary big" onClick={startGame} disabled={authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
