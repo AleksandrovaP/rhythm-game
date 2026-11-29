@@ -646,7 +646,7 @@ export default function App() {
           {currentRound.status === "active" && <div className="round-player-status-list">
             {roundPlayerStatuses.map((player) => <div className="round-player-status" key={player.player_id}>
               <b>{player.nickname}</b>
-              <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Отговорил" : "Чака"}</span>
+              <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Отговорил" : "Мисли"}</span>
             </div>)}
           </div>}
         </section>}
@@ -701,7 +701,7 @@ export default function App() {
             <div className="eyebrow">СТАТУС НА ИГРАЧИТЕ</div>
             {roundPlayerStatuses.map((player) => <div className="round-player-status" key={player.player_id}>
               <b>{player.nickname}{player.player_id === room.player_id ? " · ти" : ""}</b>
-              <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Отговорил" : "Чака"}</span>
+              <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Отговорил" : "Мисли"}</span>
             </div>)}
           </div>
           {roomError && <p className="error-note">{roomError}</p>}
