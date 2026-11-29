@@ -663,9 +663,9 @@ export default function App() {
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
           <div className="mystery"><div className="eyebrow">ВЕРНИЯТ ОТГОВОР</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
           <div className="round-result">
-            <div className="round-result-heading"><div><div className="eyebrow">ТВОЯТ РЕЗУЛТАТ</div><h2>{myRoundAnswer ? `+${myRoundAnswer.score ?? 0} точки` : "0 точки"}</h2></div><span className="round-result-total">/ 4</span></div>
+            <div className="round-result-heading"><div><div className="eyebrow">ТВОЯТ РЕЗУЛТАТ</div><h2>{myRoundAnswer ? `+${myRoundAnswer.score ?? 0} точки` : "0 точки"}</h2></div><span className="round-result-total">/ 15</span></div>
             {myRoundAnswer?.submitted ? <>
-              <div className="score-line"><span>Година · {myRoundAnswer.timeline_position ?? "—"} (±5 г.)</span><b>+{(myRoundAnswer.year_range_points ?? 0) + (myRoundAnswer.exact_year_points ?? 0)}</b></div>
+              <div className="score-line"><span>Година · {myRoundAnswer.timeline_position ?? "—"} (±5 г.)</span><b>+{(myRoundAnswer.year_points ?? 0)}</b></div>
               <div className="score-line"><span>Изпълнител · {myRoundAnswer.guessed_artist || "—"}</span><b>+{myRoundAnswer.artist_points ?? 0}</b></div>
               <div className="score-line"><span>Заглавие · {myRoundAnswer.guessed_title || "—"}</span><b>+{myRoundAnswer.title_points ?? 0}</b></div>
             </> : <p className="muted">{answerHydrated ? "Не е намерен изпратен отговор за този рунд." : "Зареждаме резултата ти…"}</p>}
