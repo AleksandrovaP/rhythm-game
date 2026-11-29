@@ -33,6 +33,12 @@ export type RoomPlayer = {
   joined_at: string;
 };
 
+export type RoundPlayerStatus = {
+  player_id: string;
+  nickname: string;
+  submitted: boolean;
+};
+
 export async function getAvailableSongCount(settings: GameSettings): Promise<number> {
   const { data, error } = await supabase.rpc("get_available_song_count", {
     p_settings: settings,
@@ -147,6 +153,14 @@ export async function getRoundAnswerStatus(
   });
   if (error) throw error;
   return data as { submitted: number; total: number };
+}
+
+export async function getRoundPlayerStatuses(roundId: string): Promise<RoundPlayerStatus[]> {
+  const { data, error } = await supabase.rpc("get_round_player_statuses", {
+    p_round_id: roundId,
+  });
+  if (error) throw error;
+  return (data ?? []) as RoundPlayerStatus[];
 }
 
 export async function getRoomStatus(
