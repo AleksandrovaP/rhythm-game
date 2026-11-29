@@ -18,3 +18,14 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .score-line b{min-width:28px;text-align:right}
 
 .ai-fallback-banner{max-width:760px;margin:14px auto 0;padding:9px 13px;border:1px solid #d6a64a55;background:#d6a64a12;color:#e5c27d;border-radius:9px;font-size:11px;line-height:1.5;text-align:center}
+
+.setting-field{display:flex;flex-direction:column;gap:8px;margin:18px 0;color:#a8a6b6;font-size:12px}
+.setting-field select{max-width:180px}
+.setting-group{margin:20px 0}
+.setting-group-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;color:#f4f3f8;margin-bottom:10px}
+.setting-group-title span{font-size:10px;font-weight:400;color:#858394}
+.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choice{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid #ffffff16;border-radius:10px;background:#1a1c27;color:#c9c7d2;font-size:11px;cursor:pointer}
+.choice input{width:15px;height:15px;margin:0;accent-color:#a5e66b}
+.catalogue-note{font-size:11px;color:#a5e66b;line-height:1.6}
+@media(max-width:480px){.choice-grid{grid-template-columns:1fr}.setting-group-title{align-items:flex-start;flex-direction:column;gap:3px}}
