@@ -63,8 +63,17 @@ export default function App() {
   const [hostName, setHostName] = useState("Мария");
   const [hideHostSongDetails, setHideHostSongDetails] = useState(false);
   const [roundCount, setRoundCount] = useState<GameSettings["roundCount"]>(15);
-  const [selectedDecades, setSelectedDecades] = useState<number[]>([]);
-  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
+  const decadeOptions = [1970, 1980, 1990, 2000, 2010, 2020];
+  const internationalGenreOptions = ["pop", "rock", "dance_rnb", "hiphop_rap", "disco", "other"];
+  const bulgarianGenreOptions = ["bg_pop", "bg_rock", "bg_estrada", "bg_pop_folk", "bg_folk", "bg_other"];
+  const [selectedDecades, setSelectedDecades] = useState<number[]>([1970, 1980, 1990, 2000, 2010, 2020]);
+  const [selectedGenres, setSelectedGenres] = useState<string[]>(["pop", "rock", "dance_rnb", "hiphop_rap", "disco", "other", "bg_pop", "bg_rock", "bg_estrada", "bg_pop_folk", "bg_folk", "bg_other"]);
+  const toggleOption = <T,>(current: T[], value: T, allOptions: T[], setValue: (next: T[]) => void) => {
+    const effectiveSelection = current.length === 0 ? allOptions : current;
+    setValue(effectiveSelection.includes(value)
+      ? effectiveSelection.filter((item) => item !== value)
+      : [...effectiveSelection, value]);
+  };
   const [availableSongCount, setAvailableSongCount] = useState<number | null>(null);
   const [settingsCountError, setSettingsCountError] = useState<string | null>(null);
   const gameSettings: GameSettings = { roundCount, decades: selectedDecades, genres: selectedGenres };
@@ -342,6 +351,13 @@ export default function App() {
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
         <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
         <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} /></label>
+        <div className={availableSongCount !== null && availableSongCount < roundCount ? "catalogue-status catalogue-status-error" : "catalogue-status"} role="status">
+          {availableSongCount === null
+            ? settingsCountError ? "Не можем да проверим каталога. Създаването на стая е временно недостъпно." : "Проверяваме колко песни отговарят на настройките…"
+            : availableSongCount < roundCount
+              ? `Налични са ${availableSongCount} песни, а са нужни ${roundCount}. Намали рундовете или разшири избора.`
+              : `Готово за игра: ${availableSongCount} подходящи песни за ${roundCount} рунда.`}
+        </div>
         <button className="primary big" onClick={startGame} disabled={authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
         <label className="field">Код на стаята<input maxLength={6} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toUpperCase())} placeholder="Напр. A1B2C3" /></label>
@@ -362,33 +378,30 @@ export default function App() {
           </select>
         </label>
         <div className="setting-group">
-          <div className="setting-group-title">Десетилетия <span>Празен избор = всички</span></div>
+          <div className="setting-group-title">Десетилетия <span>Всички са избрани по подразбиране</span></div>
           <div className="choice-grid">
             {[{value:1970,label:"70-те"},{value:1980,label:"80-те"},{value:1990,label:"90-те"},{value:2000,label:"2000-те"},{value:2010,label:"2010-те"},{value:2020,label:"2020-те"}].map((decade) =>
-              <label className="choice" key={decade.value}><input type="checkbox" checked={selectedDecades.includes(decade.value)} onChange={(e) => setSelectedDecades((current) => e.target.checked ? [...current, decade.value] : current.filter((value) => value !== decade.value))}/><span>{decade.label}</span></label>
+              <label className="choice" key={decade.value}><input type="checkbox" checked={selectedDecades.length === 0 || selectedDecades.includes(decade.value)} onChange={() => toggleOption(selectedDecades, decade.value, decadeOptions, setSelectedDecades)}/><span>{decade.label}</span></label>
             )}
           </div>
         </div>
         <div className="setting-group">
-          <div className="setting-group-title">Международни жанрове <span>Може да избереш няколко</span></div>
+          <div className="setting-group-title">Международни жанрове</div>
           <div className="choice-grid">
             {[{value:"pop",label:"Pop"},{value:"rock",label:"Rock"},{value:"dance_rnb",label:"Dance / R&B"},{value:"hiphop_rap",label:"Hip-hop / Rap"},{value:"disco",label:"Disco"},{value:"other",label:"Other"}].map((genre) =>
-              <label className="choice" key={genre.value}><input type="checkbox" checked={selectedGenres.includes(genre.value)} onChange={(e) => setSelectedGenres((current) => e.target.checked ? [...current, genre.value] : current.filter((value) => value !== genre.value))}/><span>{genre.label}</span></label>
+              <label className="choice" key={genre.value}><input type="checkbox" checked={selectedGenres.length === 0 || selectedGenres.includes(genre.value)} onChange={() => toggleOption(selectedGenres, genre.value, [...internationalGenreOptions, ...bulgarianGenreOptions], setSelectedGenres)}/><span>{genre.label}</span></label>
             )}
           </div>
         </div>
         <div className="setting-group">
-          <div className="setting-group-title">Българска музика <span>Отделни подкатегории</span></div>
+          <div className="setting-group-title">Българска музика</div>
           <div className="choice-grid">
             {[{value:"bg_pop",label:"Български поп"},{value:"bg_rock",label:"Български рок"},{value:"bg_estrada",label:"Естрада"},{value:"bg_pop_folk",label:"Поп-фолк"},{value:"bg_folk",label:"Народна музика"},{value:"bg_other",label:"Други български"}].map((genre) =>
-              <label className="choice" key={genre.value}><input type="checkbox" checked={selectedGenres.includes(genre.value)} onChange={(e) => setSelectedGenres((current) => e.target.checked ? [...current, genre.value] : current.filter((value) => value !== genre.value))}/><span>{genre.label}</span></label>
+              <label className="choice" key={genre.value}><input type="checkbox" checked={selectedGenres.length === 0 || selectedGenres.includes(genre.value)} onChange={() => toggleOption(selectedGenres, genre.value, [...internationalGenreOptions, ...bulgarianGenreOptions], setSelectedGenres)}/><span>{genre.label}</span></label>
             )}
           </div>
         </div>
-        <p className={availableSongCount !== null && availableSongCount < roundCount ? "error-note" : "catalogue-note"}>
-          {availableSongCount === null ? (settingsCountError ? "Проверката на каталога не е достъпна. Необходимо е обновяване на базата данни." : "Проверяваме наличните песни…") : `${availableSongCount} налични песни за тези настройки.`}
-          {availableSongCount !== null && availableSongCount < roundCount ? ` Избери най-много ${availableSongCount} рунда или промени филтрите.` : ""}
-        </p>
+
       </section>
       <div className="feature-row"><div><Crown/><b>Host</b><span>Управлява играта</span></div><div><Smartphone/><b>Player</b><span>Изпраща отговор</span></div><div><Tv/><b>TV Display</b><span>Показва класацията</span></div></div>
     </main> : view === "lobby" && room ? <main className="home-layout">
