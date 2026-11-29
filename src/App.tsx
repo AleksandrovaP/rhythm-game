@@ -461,12 +461,30 @@ export default function App() {
             }}>Пусни песента в Spotify ↗</a>}
             <p className="microcopy">Пусни песента ръчно от Spotify. Играчите не получават тази информация преди разкриването.</p>
           </>}
-          {currentRound.status === "active" && <button className="primary big" onClick={handleRevealRound} disabled={roomBusy}>{roomBusy ? "Разкриване…" : "Разкрий песента"} <Check size={16}/></button>}
-          {currentRound.status === "revealed" && <>
-            {!currentRound.spotify_opened_at && <p className="microcopy">Първо отвори песента в Spotify, за да отключиш следващия рунд.</p>}
-            {currentRound.spotify_opened_at && <p className="success-note">Песента е отворена в Spotify. Можеш да продължиш.</p>}
-            <button className="primary big" onClick={handleNextRound} disabled={roomBusy || !currentRound.spotify_opened_at}>{roomBusy ? "Подготовка…" : "Следващ рунд"} <Play size={16}/></button>
-          </>}
+          <div className="round-actions">
+            {currentRound.status === "active" ? (
+              <button className="primary big round-action-reveal" onClick={handleRevealRound} disabled={roomBusy}>
+                {roomBusy ? "Разкриване…" : "Разкрий песента"} <Check size={16}/>
+              </button>
+            ) : (
+              <button className="secondary big round-action-complete" disabled aria-label="Песента вече е разкрита">
+                <Check size={16}/> Песента е разкрита
+              </button>
+            )}
+            {currentRound.status === "active" ? (
+              <button className="secondary big round-action-next" disabled aria-disabled="true">
+                Следващ рунд <Play size={16}/>
+              </button>
+            ) : (
+              <>
+                {!currentRound.spotify_opened_at && <p className="microcopy round-action-hint">Първо отвори песента в Spotify, за да отключиш следващия рунд.</p>}
+                {currentRound.spotify_opened_at && <p className="success-note round-action-hint">Песента е отворена в Spotify. Можеш да продължиш.</p>}
+                <button className="primary big round-action-next" onClick={handleNextRound} disabled={roomBusy || !currentRound.spotify_opened_at}>
+                  {roomBusy ? "Подготовка…" : "Следващ рунд"} <Play size={16}/>
+                </button>
+              </>
+            )}
+          </div>
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
         {room.role === "host" && currentRound && <section className="panel-card answer-progress">
