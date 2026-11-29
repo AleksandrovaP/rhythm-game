@@ -501,12 +501,12 @@ export default function App() {
           <div className="eyebrow">ОТГОВОРИ</div>
           <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
           <p className="muted">Статусът се обновява автоматично, докато играчите заключват отговорите.</p>
-          <div className="round-player-status-list">
+          {currentRound.status === "active" && <div className="round-player-status-list">
             {roundPlayerStatuses.map((player) => <div className="round-player-status" key={player.player_id}>
               <b>{player.nickname}</b>
               <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Готов" : "Мисли"}</span>
             </div>)}
-          </div>
+          </div>}
         </section>}
         {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
