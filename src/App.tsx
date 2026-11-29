@@ -342,7 +342,7 @@ export default function App() {
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
         <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
         <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} /></label>
-        <button className="primary big" onClick={startGame} disabled={authStatus !== "ready" || roomBusy}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
+        <button className="primary big" onClick={startGame} disabled={authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
         <label className="field">Код на стаята<input maxLength={6} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toUpperCase())} placeholder="Напр. A1B2C3" /></label>
         <button className="secondary" onClick={handleJoinGame} disabled={authStatus !== "ready" || roomBusy || roomCodeInput.trim().length !== 6}>Влез в стая</button>
