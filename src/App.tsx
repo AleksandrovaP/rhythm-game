@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState, type MyRoundAnswer } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getAvailableSongCount, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type GameSettings, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState, type MyRoundAnswer } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 function spotifyPlayHref(round: CurrentRound): string {
@@ -62,6 +62,24 @@ export default function App() {
   }, []);
   const [hostName, setHostName] = useState("Мария");
   const [hideHostSongDetails, setHideHostSongDetails] = useState(false);
+  const [roundCount, setRoundCount] = useState<GameSettings["roundCount"]>(15);
+  const [selectedDecades, setSelectedDecades] = useState<number[]>([]);
+  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
+  const [availableSongCount, setAvailableSongCount] = useState<number | null>(null);
+  const [settingsCountError, setSettingsCountError] = useState<string | null>(null);
+  const gameSettings: GameSettings = { roundCount, decades: selectedDecades, genres: selectedGenres };
+
+  useEffect(() => {
+    let active = true;
+    setAvailableSongCount(null);
+    setSettingsCountError(null);
+    getAvailableSongCount(gameSettings)
+      .then((count) => { if (active) setAvailableSongCount(count); })
+      .catch((error: unknown) => {
+        if (active) setSettingsCountError(error instanceof Error ? error.message : "Неуспешна проверка на каталога.");
+      });
+    return () => { active = false; };
+  }, [roundCount, selectedDecades, selectedGenres]);
 
   useEffect(() => {
     if (!room) return;
@@ -171,7 +189,10 @@ export default function App() {
     setRoomBusy(true);
     setRoomError(null);
     try {
-      const membership = await createGame(hostName);
+      if (availableSongCount === null || availableSongCount < roundCount) {
+        throw new Error("Няма достатъчно песни за избраните настройки.");
+      }
+      const membership = await createGame(hostName, gameSettings);
       setRoom(membership);
       sessionStorage.setItem("rhythm-room", JSON.stringify(membership));
       setView("lobby");
@@ -333,9 +354,41 @@ export default function App() {
         {authStatus !== "ready" && <p className="muted">Изчакай връзката със сървъра, преди да създадеш или да отвориш стая.</p>}
       </section>
       <section className="setup-card">
-        <div className="eyebrow">НАСТРОЙКИ</div><h2>Подгответе музикалната вечер</h2>
-        <div className="setting-grid"><div><b>Песни</b><span>15 рунда</span></div><div><b>Език</b><span>Български и чуждестранни</span></div><div><b>Жанр</b><span>Всички</span></div><div><b>Трудност</b><span>Смесена</span></div></div>
-        <p className="muted">Настройките са демонстрационни в тази версия.</p>
+        <div className="eyebrow">НАСТРОЙКИ</div>
+        <h2>Подгответе музикалната вечер</h2>
+        <label className="setting-field">Брой рундове
+          <select value={roundCount} onChange={(e) => setRoundCount(Number(e.target.value) as GameSettings["roundCount"])} disabled={roomBusy}>
+            {[10, 15, 20, 30].map((count) => <option key={count} value={count}>{count} рунда</option>)}
+          </select>
+        </label>
+        <div className="setting-group">
+          <div className="setting-group-title">Десетилетия <span>Празен избор = всички</span></div>
+          <div className="choice-grid">
+            {[{value:1970,label:"70-те"},{value:1980,label:"80-те"},{value:1990,label:"90-те"},{value:2000,label:"2000-те"},{value:2010,label:"2010-те"},{value:2020,label:"2020-те"}].map((decade) =>
+              <label className="choice" key={decade.value}><input type="checkbox" checked={selectedDecades.includes(decade.value)} onChange={(e) => setSelectedDecades((current) => e.target.checked ? [...current, decade.value] : current.filter((value) => value !== decade.value))}/><span>{decade.label}</span></label>
+            )}
+          </div>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-title">Международни жанрове <span>Може да избереш няколко</span></div>
+          <div className="choice-grid">
+            {[{value:"pop",label:"Pop"},{value:"rock",label:"Rock"},{value:"dance_rnb",label:"Dance / R&B"},{value:"hiphop_rap",label:"Hip-hop / Rap"},{value:"disco",label:"Disco"},{value:"other",label:"Other"}].map((genre) =>
+              <label className="choice" key={genre.value}><input type="checkbox" checked={selectedGenres.includes(genre.value)} onChange={(e) => setSelectedGenres((current) => e.target.checked ? [...current, genre.value] : current.filter((value) => value !== genre.value))}/><span>{genre.label}</span></label>
+            )}
+          </div>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-title">Българска музика <span>Отделни подкатегории</span></div>
+          <div className="choice-grid">
+            {[{value:"bg_pop",label:"Български поп"},{value:"bg_rock",label:"Български рок"},{value:"bg_estrada",label:"Естрада"},{value:"bg_pop_folk",label:"Поп-фолк"},{value:"bg_folk",label:"Народна музика"},{value:"bg_other",label:"Други български"}].map((genre) =>
+              <label className="choice" key={genre.value}><input type="checkbox" checked={selectedGenres.includes(genre.value)} onChange={(e) => setSelectedGenres((current) => e.target.checked ? [...current, genre.value] : current.filter((value) => value !== genre.value))}/><span>{genre.label}</span></label>
+            )}
+          </div>
+        </div>
+        <p className={availableSongCount !== null && availableSongCount < roundCount ? "error-note" : "catalogue-note"}>
+          {availableSongCount === null ? (settingsCountError ? "Проверката на каталога не е достъпна. Необходимо е обновяване на базата данни." : "Проверяваме наличните песни…") : `${availableSongCount} налични песни за тези настройки.`}
+          {availableSongCount !== null && availableSongCount < roundCount ? ` Избери най-много ${availableSongCount} рунда или промени филтрите.` : ""}
+        </p>
       </section>
       <div className="feature-row"><div><Crown/><b>Host</b><span>Управлява играта</span></div><div><Smartphone/><b>Player</b><span>Изпраща отговор</span></div><div><Tv/><b>TV Display</b><span>Показва класацията</span></div></div>
     </main> : view === "lobby" && room ? <main className="home-layout">
