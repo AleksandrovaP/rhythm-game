@@ -39,7 +39,9 @@ BEGIN
     WHEN 'disco' THEN 'disco' WHEN 'eurodisco' THEN 'disco'
     ELSE 'other'
   END;
-  v_genre_selected := jsonb_array_length(v_genres) = 0 OR v_genres ? v_genre_category;
+  -- International genre selections intentionally do not implicitly include Bulgarian tracks;
+  -- Bulgarian music is selected through its dedicated subcategories below.
+  v_genre_selected := NOT v_is_bulgarian AND (jsonb_array_length(v_genres) = 0 OR v_genres ? v_genre_category);
 
   v_bg_category := CASE
     WHEN NOT v_is_bulgarian THEN NULL
