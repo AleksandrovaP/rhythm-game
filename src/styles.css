@@ -122,3 +122,6 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .tv-app-shell .tv-score-rank{color:#a5e66b;margin-right:clamp(2px,.4vw,6px)}
 .tv-app-shell .tv-scoreboard .muted{font-size:clamp(10px,1.4vh,14px);margin:0}
 @media(max-height:520px){.tv-app-shell .tv-scoreboard{max-height:46%}.tv-app-shell .tv-score-row{padding:2px 0}}
+
+
+.display-cover{display:block;width:clamp(120px,18vw,220px);height:clamp(120px,18vw,220px);object-fit:cover;border-radius:16px;margin:18px auto 22px;box-shadow:0 12px 40px #0008}
