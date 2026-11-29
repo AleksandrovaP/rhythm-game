@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getOrCreateAnonymousSession } from "./lib/auth";
-import { createFirstRound, createGame, createNextRound, getAvailableSongCount, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type GameSettings, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState, type MyRoundAnswer } from "./lib/games";
+import { createFirstRound, createGame, createNextRound, getAvailableSongCount, getCurrentRound, markRoundSpotifyOpened, getRoomPlayers, getRoomStatus, getRoundAnswerStatus, getRoundPlayerStatuses, getMyRoundAnswer, joinGame, revealCurrentRound, startGame as startRoomGame, submitRoundAnswer, subscribeToRoomPlayers, type CurrentRound, type GameSettings, type RoomMembership, type RoomPlayer, getDisplayState, type DisplayState, type MyRoundAnswer, type RoundPlayerStatus } from "./lib/games";
 import { Music2, Crown, Tv, Smartphone, Users, Play, RotateCcw, Check, Sparkles } from "lucide-react";
 
 function spotifyPlayHref(round: CurrentRound): string {
@@ -39,6 +39,7 @@ export default function App() {
   const [answerSubmitted, setAnswerSubmitted] = useState(false);
   const [answerHydrated, setAnswerHydrated] = useState(false);
   const [answerStatus, setAnswerStatus] = useState<{ submitted: number; total: number } | null>(null);
+  const [roundPlayerStatuses, setRoundPlayerStatuses] = useState<RoundPlayerStatus[]>([]);
   const [myRoundAnswer, setMyRoundAnswer] = useState<MyRoundAnswer | null>(null);
   const [displayCode, setDisplayCode] = useState("");
   const [displayConnectedCode, setDisplayConnectedCode] = useState("");
@@ -105,6 +106,15 @@ export default function App() {
           setRoomPlayers(list);
           setRoomStatus(status);
           setCurrentRound(activeRound);
+          if (activeRound?.status === "active") {
+            try {
+              setRoundPlayerStatuses(await getRoundPlayerStatuses(activeRound.round_id));
+            } catch {
+              setRoundPlayerStatuses([]);
+            }
+          } else {
+            setRoundPlayerStatuses([]);
+          }
           if (room.role === "host" && activeRound) {
             try {
               setAnswerStatus(await getRoundAnswerStatus(activeRound.round_id));
@@ -490,7 +500,13 @@ export default function App() {
         {room.role === "host" && currentRound && <section className="panel-card answer-progress">
           <div className="eyebrow">ОТГОВОРИ</div>
           <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
-          <p className="muted">Броят се обновява автоматично, докато играчите заключват отговорите.</p>
+          <p className="muted">Статусът се обновява автоматично, докато играчите заключват отговорите.</p>
+          <div className="round-player-status-list">
+            {roundPlayerStatuses.map((player) => <div className="round-player-status" key={player.player_id}>
+              <b>{player.nickname}</b>
+              <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Готов" : "Мисли"}</span>
+            </div>)}
+          </div>
         </section>}
         {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
@@ -534,6 +550,13 @@ export default function App() {
             <Check size={16}/> {roomBusy ? "Изпращане…" : "Заключи отговора"}
           </button>
           {answerSubmitted && <p className="success-note">Отговорът е заключен. Изчакай водещия да разкрие песента.</p>}
+          <div className="round-player-status-list player-round-status-list">
+            <div className="eyebrow">СТАТУС НА ИГРАЧИТЕ</div>
+            {roundPlayerStatuses.map((player) => <div className="round-player-status" key={player.player_id}>
+              <b>{player.nickname}{player.player_id === room.player_id ? " · ти" : ""}</b>
+              <span className={player.submitted ? "status ready" : "status pending"}>{player.submitted ? "Готов" : "Мисли"}</span>
+            </div>)}
+          </div>
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
         {room.role === "player" && !currentRound && <p className="microcopy">{roomStatus !== "playing" ? "Бутонът за старт е достъпен само за водещия." : "Играта е стартирана. Изчакваме водещия да избере песен…"}</p>}
