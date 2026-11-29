@@ -729,7 +729,6 @@ export default function App() {
         {displayState && <section className="display-screen">
           <div className="display-header"><b>РИТЪМ</b><span>СТАЯ {displayState.room_code} · {displayState.round ? `РУНД ${displayState.round.round_number}` : displayState.game_status === "waiting" ? "ЧАКАЛНЯ" : "КРАЙ НА ИГРАТА"}</span></div>
           <div className="display-center">
-            <div className="big-note"><Music2 size={46}/></div>
             {displayState.round?.status === "revealed" ? <>
               {displayCoverUrl && <img className="display-cover" src={displayCoverUrl} alt={`Обложка на ${displayState.round.song_title}`} />}
               <h1>{displayState.round.song_title}</h1>
