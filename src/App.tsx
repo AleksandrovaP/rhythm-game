@@ -29,6 +29,18 @@ function displayErrorMessage(error: unknown): string {
   return "Неуспешно свързване с TV стаята. Провери кода и опитай отново.";
 }
 
+function formatDuration(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds)) return "—";
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(safeSeconds / 60);
+  const remainder = safeSeconds % 60;
+  if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60);
+    return `${hours}:${String(minutes % 60).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+  }
+  return `${minutes}:${String(remainder).padStart(2, "0")}`;
+}
+
 function spotifyPlayHref(round: CurrentRound): string {
   const existing = round.spotify_url ?? "";
   if (/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]+/.test(existing)) return existing;
@@ -663,7 +675,8 @@ export default function App() {
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
           <div className="mystery"><div className="eyebrow">ВЕРНИЯТ ОТГОВОР</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
           <div className="round-result">
-            <div className="round-result-heading"><div><div className="eyebrow">ТВОЯТ РЕЗУЛТАТ</div><h2>{myRoundAnswer ? `+${myRoundAnswer.score ?? 0} точки` : "0 точки"}</h2></div><span className="round-result-total">/ 15</span></div>
+            <div className="round-result-heading"><div><div className="eyebrow">ТВОЯТ РЕЗУЛТАТ</div><h2>{myRoundAnswer ? `+${myRoundAnswer.score ?? 0} точки` : "0 точки"}</h2>
+                {myRoundAnswer?.response_time_seconds != null && <div className="round-result-time">⏱ {formatDuration(myRoundAnswer.response_time_seconds)}</div>}</div><span className="round-result-total">/ 15</span></div>
             {myRoundAnswer?.submitted ? <>
               <div className="score-line"><span>Година · {myRoundAnswer.timeline_position ?? "—"} (±5 г.)</span><b>+{(myRoundAnswer.year_points ?? 0)}</b></div>
               <div className="score-line"><span>Изпълнител · {myRoundAnswer.guessed_artist || "—"}</span><b>+{myRoundAnswer.artist_points ?? 0}</b></div>
@@ -777,7 +790,10 @@ export default function App() {
                   <div className="tv-player-name"><span className="tv-score-rank">#{i + 1}</span> {p.nickname}<small className={`tv-player-status ${p.submitted ? "submitted" : "waiting"}`}>{displayState.round?.status === "active" ? (p.submitted ? "Отговорил" : "Мисли") : ""}</small></div>
                   {displayState.round?.status === "revealed" && <div className="tv-player-answer">{p.current_round_answer ? <>Изп.: {p.current_round_answer.artist || "—"} · Песен: {p.current_round_answer.title || "—"} · Година: {p.current_round_answer.year ?? "—"}</> : "Не е подаден отговор"}</div>}
                 </div>
-                {displayState.rounds.map(r => <span key={r.round_number}>{p.round_scores.find(s => s.round_number === r.round_number)?.score ?? 0}</span>)}
+                {displayState.rounds.map(r => {
+                  const roundScore = p.round_scores.find(s => s.round_number === r.round_number);
+                  return <span className="tv-round-score" key={r.round_number}><b>{roundScore?.score ?? 0}</b>{roundScore?.response_time_seconds != null && <small>{formatDuration(roundScore.response_time_seconds)}</small>}</span>;
+                })}
                 <strong>{p.score}</strong>
               </div>)}
             </>}
