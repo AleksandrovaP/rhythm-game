@@ -172,3 +172,9 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .tv-app-shell .tv-player-status{flex:0 0 auto;font-size:clamp(8px,.95vh,12px);font-weight:700;letter-spacing:0;white-space:nowrap}
 .tv-app-shell .tv-player-status.submitted{color:#a5e66b}
 .tv-app-shell .tv-player-status.waiting{color:#aaa8b8}
+
+
+/* Revealed round answers appear under each player's name until the next round starts. */
+.tv-app-shell .tv-player-cell{min-width:0;display:flex;flex-direction:column;gap:clamp(2px,.35vh,5px);overflow:hidden}
+.tv-app-shell .tv-player-name{min-width:0;display:flex;align-items:center;gap:clamp(5px,.6vw,9px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-app-shell .tv-player-answer{font-size:clamp(8px,.95vh,12px);line-height:1.2;font-weight:500;color:#d0ceda;white-space:normal;overflow-wrap:anywhere}
