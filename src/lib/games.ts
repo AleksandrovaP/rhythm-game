@@ -245,8 +245,7 @@ export type MyRoundAnswer = {
   guessed_artist?: string | null;
   guessed_title?: string | null;
   score?: number;
-  year_range_points?: number;
-  exact_year_points?: number;
+  year_points?: number;
   artist_points?: number;
   title_points?: number;
 };
