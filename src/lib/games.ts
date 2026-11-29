@@ -217,6 +217,7 @@ export type DisplayState = {
     song_title?: string;
     song_artist?: string;
     release_year?: number;
+    spotify_url?: string | null;
   } | null;
   rounds: Array<{ round_number: number }>;
   players: Array<{
