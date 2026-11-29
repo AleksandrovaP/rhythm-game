@@ -434,7 +434,7 @@ export default function App() {
   return <div className={`app-shell${view === "display" ? " tv-app-shell" : ""}`}>
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><Music2 size={20}/></span><strong>РИТЪМ</strong><small>музикална игра</small></div>
-      <div className="top-actions">{room ? <span className="room-pill">СТАЯ <b>{room.room_code}</b></span> : <span className="room-pill">НЯМА АКТИВНА СТАЯ</span>}<span className="room-pill" title={authError ?? (authUserId ? `Потребител: ${authUserId}` : "Свързване със Supabase")}><b>{authStatus === "loading" ? "Свързване…" : authStatus === "ready" ? `Свързано · ${authUserId?.slice(0, 8)}` : "Грешка във връзката"}</b></span><button className="ghost small" onClick={reset}><RotateCcw size={14}/> Нова игра</button></div>
+      <div className="top-actions">{room && <span className="room-pill">СТАЯ <b>{room.room_code}</b></span>}{room && <button className="ghost small" onClick={reset}><RotateCcw size={14}/> Нова игра</button>}</div>
     </header>
 
     {currentRound?.ai_fallback && view === "lobby" && <div className="ai-fallback-banner" role="status">AI проверката временно не е налична — този рунд се оценява по стандартния алгоритъм.</div>}
