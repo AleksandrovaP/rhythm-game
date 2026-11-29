@@ -8,7 +8,7 @@ function getDisplayCodeFromUrl(): string {
     return (new URLSearchParams(window.location.search).get("display") ?? "")
       .trim()
       .toLocaleUpperCase("bg-BG")
-      .replace(/\\s+/g, "");
+      .replace(/\s+/g, "");
   } catch {
     return "";
   }
@@ -475,11 +475,11 @@ export default function App() {
         </div>}
         <button className="primary big" onClick={startGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
         <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
-        <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
+        <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => { setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, "")); setJoinError(null); }} placeholder="Напр. ПЕПЕРУДА" /></label>
         <button className="secondary" onClick={handleJoinGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
         {joinError && <p className="error-note" role="alert">{joinError}</p>}
         <div className="eyebrow" style={{ marginTop: 22 }}>TV DISPLAY</div>
-        <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, ""))} placeholder="Напр. ПЕПЕРУДА" /></label>
+        <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => { setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, "")); setDisplayEntryError(null); }} placeholder="Напр. ПЕПЕРУДА" /></label>
         <button className="secondary" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length < 4}>Отвори TV Display <Tv size={16}/></button>
         {displayEntryError && <p className="error-note" role="alert">{displayEntryError}</p>}
         {roomError && <p className="error-note" role="alert">{roomError}</p>}
