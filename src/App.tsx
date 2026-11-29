@@ -751,7 +751,10 @@ export default function App() {
                 <span>ОБЩО</span>
               </div>
               {displayState.players.map((p, i) => <div className="tv-score-grid tv-score-row" key={p.id} style={{ gridTemplateColumns: `minmax(180px, 2fr) repeat(${Math.max(displayState.rounds.length, 1)}, minmax(0, .8fr)) minmax(90px, 1fr)` }}>
-                <b><span className="tv-score-rank">#{i + 1}</span> {p.nickname}<small className={`tv-player-status ${p.submitted ? "submitted" : "waiting"}`}>{displayState.round?.status === "active" ? (p.submitted ? "Отговорил" : "Чака") : ""}</small></b>
+                <div className="tv-player-cell">
+                  <div className="tv-player-name"><span className="tv-score-rank">#{i + 1}</span> {p.nickname}<small className={`tv-player-status ${p.submitted ? "submitted" : "waiting"}`}>{displayState.round?.status === "active" ? (p.submitted ? "Отговорил" : "Мисли") : ""}</small></div>
+                  {displayState.round?.status === "revealed" && <div className="tv-player-answer">{p.current_round_answer ? <>Изп.: {p.current_round_answer.artist || "—"} · Песен: {p.current_round_answer.title || "—"} · Година: {p.current_round_answer.year ?? "—"}</> : "Не е подаден отговор"}</div>}
+                </div>
                 {displayState.rounds.map(r => <span key={r.round_number}>{p.round_scores.find(s => s.round_number === r.round_number)?.score ?? 0}</span>)}
                 <strong>{p.score}</strong>
               </div>)}
