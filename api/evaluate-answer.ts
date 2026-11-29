@@ -15,28 +15,31 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const publishableKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !publishableKey) return res.status(503).json({ error: "Supabase server configuration missing" });
-  const supabase = createClient(supabaseUrl, publishableKey, {
+  const callerClient = createClient(supabaseUrl, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
 
   const fallback = async () => {
-    await supabase.rpc("mark_my_round_ai_fallback", { p_round_id: body.roundId });
+    await callerClient.rpc("mark_my_round_ai_fallback", { p_round_id: body.roundId });
     return res.status(200).json({ fallback: true });
   };
 
   // AI is deliberately limited to Preview deployments. Production always keeps
   // the existing deterministic judging until explicitly enabled in a later release.
   if (process.env.VERCEL_ENV !== "preview" ||
-      !process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
+      !process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return fallback();
   }
 
   try {
-    const { data: target, error: targetError } = await supabase.rpc("get_my_round_answer_key", { p_round_id: body.roundId });
+    const { data: userData, error: userError } = await callerClient.auth.getUser(token);
+    if (userError || !userData.user) return res.status(401).json({ error: "Unauthorized" });
+    const serviceClient = createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: target, error: targetError } = await serviceClient.rpc("get_my_round_answer_key", { p_round_id: body.roundId });
     if (targetError || !target?.artist || !target?.title) return fallback();
 
-    const { data: answer, error: answerError } = await supabase.rpc("get_my_round_answer", { p_round_id: body.roundId });
+    const { data: answer, error: answerError } = await callerClient.rpc("get_my_round_answer", { p_round_id: body.roundId });
     if (answerError || !answer?.submitted) return fallback();
 
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`;
@@ -64,7 +67,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     const judgement = JSON.parse(parsedText) as { artistCorrect?: unknown; titleCorrect?: unknown };
     if (typeof judgement.artistCorrect !== "boolean" || typeof judgement.titleCorrect !== "boolean") return fallback();
 
-    const { error: saveError } = await supabase.rpc("record_my_answer_ai_evaluation", {
+    const { error: saveError } = await callerClient.rpc("record_my_answer_ai_evaluation", {
       p_round_id: body.roundId,
       p_artist_correct: judgement.artistCorrect,
       p_title_correct: judgement.titleCorrect,
