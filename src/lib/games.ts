@@ -218,7 +218,13 @@ export type DisplayState = {
     song_artist?: string;
     release_year?: number;
   } | null;
-  players: Array<{ id: string; nickname: string; score: number }>;
+  rounds: Array<{ round_number: number }>;
+  players: Array<{
+    id: string;
+    nickname: string;
+    score: number;
+    round_scores: Array<{ round_number: number; score: number }>;
+  }>;
 };
 
 export async function getDisplayState(roomCode: string): Promise<DisplayState> {
