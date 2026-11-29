@@ -14,3 +14,5 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 .round-result-total{font-size:12px;color:#858394;padding-bottom:5px}
 .score-line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #ffffff12;font-size:13px;color:#c8c6d1}
 .score-line b{color:#a5e66b;font-variant-numeric:tabular-nums}
+
+.score-line b{min-width:28px;text-align:right}
