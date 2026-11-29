@@ -225,8 +225,8 @@ export type DisplayState = {
     nickname: string;
     score: number;
     submitted: boolean;
-    current_round_answer: { artist: string | null; title: string | null; year: number | null } | null;
-    round_scores: Array<{ round_number: number; score: number }>;
+    current_round_answer: { artist: string | null; title: string | null; year: number | null; response_time_seconds: number } | null;
+    round_scores: Array<{ round_number: number; score: number; response_time_seconds: number | null }>;
   }>;
 };
 
@@ -248,6 +248,7 @@ export type MyRoundAnswer = {
   year_points?: number;
   artist_points?: number;
   title_points?: number;
+  response_time_seconds?: number;
 };
 
 export async function getMyRoundAnswer(roundId: string): Promise<MyRoundAnswer> {
