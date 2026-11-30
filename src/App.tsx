@@ -510,21 +510,21 @@ export default function App() {
         <div className="eyebrow"><Sparkles size={14}/> МУЗИКАЛНА ВЕЧЕР</div>
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
         <p>Слушайте, спорете и вижте кой има най-добра музикална памет.</p>
-        <label className="field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} placeholder="Напр. Мария" /></label>
+        <label className="field home-name-field">Твоят прякор<input maxLength={24} value={hostName} onChange={e => setHostName(e.target.value)} placeholder="Напр. Мария" /></label>
         {!nicknameValid && <p className="error-note" role="alert">Моля, въведете прякор.</p>}
         {(availableSongCount === null || availableSongCount < roundCount) && <div className={availableSongCount !== null ? "catalogue-status catalogue-status-error" : "catalogue-status"} role="status">
           {availableSongCount === null
             ? settingsCountError ? "Не можем да проверим каталога. Създаването на стая е временно недостъпно." : "Проверяваме колко песни отговарят на настройките…"
             : `Налични са ${availableSongCount} песни, а са нужни ${roundCount}. Намали рундовете или разшири избора.`}
         </div>}
-        <button className="primary big" onClick={startGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
-        <div className="eyebrow" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
-        <label className="field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => { setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, "")); setJoinError(null); }} placeholder="Напр. ПЕПЕРУДА" /></label>
-        <button className="secondary" onClick={handleJoinGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
+        <button className="primary big home-create-button" onClick={startGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || availableSongCount === null || availableSongCount < roundCount}>{roomBusy ? "Създаване…" : "Създай стая"} <Play size={16}/></button>
+        <div className="eyebrow home-join-heading" style={{ marginTop: 22 }}>ИЛИ СЕ ПРИСЪЕДИНИ</div>
+        <label className="field home-join-field">Код на стаята<input maxLength={32} value={roomCodeInput} onChange={e => { setRoomCodeInput(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, "")); setJoinError(null); }} placeholder="Напр. ПЕПЕРУДА" /></label>
+        <button className="secondary home-join-button" onClick={handleJoinGame} disabled={!nicknameValid || authStatus !== "ready" || roomBusy || roomCodeInput.trim().length < 4}>Влез в стая</button>
         {joinError && <p className="error-note" role="alert">{joinError}</p>}
-        <div className="eyebrow" style={{ marginTop: 22 }}>TV DISPLAY</div>
-        <label className="field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => { setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, "")); setDisplayEntryError(null); }} placeholder="Напр. ПЕПЕРУДА" /></label>
-        <button className="secondary" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length < 4}>Отвори TV Display <Tv size={16}/></button>
+        <div className="eyebrow home-tv-heading" style={{ marginTop: 22 }}>TV DISPLAY</div>
+        <label className="field home-tv-field">Код на стаята за големия екран<input maxLength={32} value={displayCode} onChange={e => { setDisplayCode(e.target.value.toLocaleUpperCase("bg-BG").replace(/\s+/g, "")); setDisplayEntryError(null); }} placeholder="Напр. ПЕПЕРУДА" /></label>
+        <button className="secondary home-tv-button" onClick={openDisplay} disabled={authStatus !== "ready" || displayCode.trim().length < 4}>Отвори TV Display <Tv size={16}/></button>
         {displayEntryError && <p className="error-note" role="alert">{displayEntryError}</p>}
         {roomError && <p className="error-note" role="alert">{roomError}</p>}
         {authStatus !== "ready" && <p className="muted">Изчакай връзката със сървъра, преди да създадеш или да отвориш стая.</p>}
@@ -671,7 +671,7 @@ export default function App() {
           <h2>Финално класиране</h2>
           {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}{player.id === room.player_id ? " · ти" : ""}</b><span>{player.score} т.</span></div>)}
         </section>}
-        {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card lobby-round-result-card">
+        {room.role === "player" && roomStatus !== "finished" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card lobby-round-result-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
           <div className="mystery"><div className="eyebrow">ВЕРНИЯТ ОТГОВОР</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
           <div className="round-result">
