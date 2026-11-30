@@ -505,7 +505,7 @@ export default function App() {
     </header>
 
     {currentRound?.ai_fallback && view === "lobby" && <div className="ai-fallback-banner" role="status">AI проверката временно не е налична — този рунд се оценява по стандартния алгоритъм.</div>}
-    {view === "home" ? <main className="home-layout">
+    {view === "home" ? <main className={`home-layout lobby-layout ${room.role === "host" ? "lobby-host-layout" : "lobby-player-layout"}`}>
       <section className="hero">
         <div className="eyebrow"><Sparkles size={14}/> МУЗИКАЛНА ВЕЧЕР</div>
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
@@ -569,13 +569,13 @@ export default function App() {
         <div className="eyebrow"><Users size={14}/> ЧАКАЛНЯ</div>
         <h1>Стая <em>{room.room_code}</em></h1>
         <p>{roomStatus === "playing" ? "Играта е стартирана!" : room.role === "host" ? "Ти си водещият. Сподели кода с останалите играчи." : "Успешно се присъедини. Изчакай водещия да стартира играта."}</p>
-        <div className="panel-card">
+        <div className="panel-card lobby-player-list">
           <div className="card-heading"><h2>Играчи в стаята</h2><span className="count-bubble">{roomPlayers.length}</span></div>
           {roomPlayers.map((p) => <div className="player-row" key={p.id}><span className="avatar">{p.nickname.slice(0,1)}</span><div className="player-meta"><b>{p.nickname}</b><span>{p.id === room.player_id ? "Ти" : "В стаята"}</span></div></div>)}
           {roomPlayers.length === 0 && <p className="muted">Зареждане на играчите…</p>}
           {roomError && <p className="error-note">{roomError}</p>}
         </div>
-        {room.role === "host" && <section className="panel-card">
+        {room.role === "host" && <section className="panel-card lobby-host-settings">
           <div className="eyebrow">НАСТРОЙКИ НА ВОДЕЩИЯ</div>
           <h2>Показване на песента</h2>
           <p className="microcopy">{hideHostSongDetails ? "Детайлите остават скрити за водещия през всички рундове. Играчите подават отговорите от своите устройства." : "Включи скриването преди да избереш първата песен, ако това устройство ще се използва само за управление."}</p>
@@ -583,7 +583,7 @@ export default function App() {
             {hideHostSongDetails ? "Покажи детайлите на песента" : "Скрий детайлите на песента"}
           </button>
         </section>}
-        {roomStatus === "finished" && <section className="panel-card">
+        {roomStatus === "finished" && <section className="panel-card lobby-final-ranking">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
           <h2>Играта приключи!</h2>
           <p className="muted">Финално класиране</p>
@@ -592,14 +592,14 @@ export default function App() {
         {room.role === "host" && roomStatus === "waiting" && <button className="primary big" onClick={handleStartRoomGame} disabled={roomBusy}>
           {roomBusy ? "Стартиране…" : "Започни играта"} <Play size={16}/>
         </button>}
-        {room.role === "host" && roomStatus === "playing" && !currentRound && <section className="panel-card">
+        {room.role === "host" && roomStatus === "playing" && !currentRound && <section className="panel-card lobby-first-round">
           <h2>Готови ли сте за първия рунд?</h2>
           <p className="muted">Ще бъде избрана песен от тестовия каталог. Само ти ще виждаш заглавието и изпълнителя.</p>
           <button className="primary big" onClick={handleCreateFirstRound} disabled={roomBusy}>
             {roomBusy ? "Подготовка…" : "Избери първа песен"} <Play size={16}/>
           </button>
         </section>}
-        {room.role === "host" && currentRound && <section className="panel-card">
+        {room.role === "host" && currentRound && <section className="panel-card lobby-round-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · УПРАВЛЕНИЕ НА РУНДА</div>
           {hideHostSongDetails ? <>
             <h2>Детайлите на песента са скрити</h2>
@@ -646,7 +646,7 @@ export default function App() {
           </div>
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
-        {room.role === "host" && roomStatus === "playing" && <section className="panel-card early-finish-card">
+        {room.role === "host" && roomStatus === "playing" && <section className="panel-card early-finish-card lobby-early-finish">
           <div className="eyebrow">УПРАВЛЕНИЕ НА ИГРАТА</div>
           <h2>Искате ли да приключите по-рано?</h2>
           <p className="microcopy">Всички завършени рундове се запазват. Текущият се зачита само ако всички играчи вече са подали отговор.</p>
@@ -655,7 +655,7 @@ export default function App() {
           </button>
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
-        {room.role === "host" && currentRound && <section className="panel-card answer-progress">
+        {room.role === "host" && currentRound && <section className="panel-card answer-progress lobby-answer-progress">
           <div className="eyebrow">ОТГОВОРИ</div>
           <h2>{answerStatus ? `${answerStatus.submitted} от ${answerStatus.total} играчи` : "Проверка на отговорите…"}</h2>
           <p className="muted">Статусът се обновява автоматично, докато играчите заключват отговорите.</p>
@@ -666,12 +666,12 @@ export default function App() {
             </div>)}
           </div>}
         </section>}
-        {room.role === "player" && roomStatus === "finished" && <section className="panel-card">
+        {room.role === "player" && roomStatus === "finished" && <section className="panel-card lobby-final-ranking">
           <div className="eyebrow">КРАЙ НА ИГРАТА</div>
           <h2>Финално класиране</h2>
           {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}{player.id === room.player_id ? " · ти" : ""}</b><span>{player.score} т.</span></div>)}
         </section>}
-        {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card">
+        {room.role === "player" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card lobby-round-result-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
           <div className="mystery"><div className="eyebrow">ВЕРНИЯТ ОТГОВОР</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
           <div className="round-result">
@@ -683,14 +683,14 @@ export default function App() {
               <div className="score-line"><span>Заглавие · {myRoundAnswer.guessed_title || "—"}</span><b>+{myRoundAnswer.title_points ?? 0}</b></div>
             </> : <p className="muted">{answerHydrated ? "Не е намерен изпратен отговор за този рунд." : "Зареждаме резултата ти…"}</p>}
           </div>
-          <div className="round-result">
+          {roomStatus !== "finished" && <div className="round-result">
             <div className="eyebrow">ТЕКУЩО КЛАСИРАНЕ</div>
             {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}{player.id === room.player_id ? " · ти" : ""}</b><span>{player.score} т.</span></div>)}
-          </div>
-          <p className="muted">Класирането се обновява автоматично. Изчакай водещия да започне следващия рунд.</p>
+          </div>}
+          {roomStatus !== "finished" && <p className="muted">Класирането се обновява автоматично. Изчакай водещия да започне следващия рунд.</p>
           {roomError && <p className="error-note">{roomError}</p>}
         </section>}
-        {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card player-active-answer-card">
+        {room.role === "player" && currentRound && currentRound.status === "active" && <section className="panel-card answer-card player-active-answer-card lobby-active-answer">
           <div className="player-answer-topline">
             <div className="eyebrow">РУНД {currentRound.round_number}</div>
             <span className="player-answer-prompt"><span className="equalizer">▂ ▅ ▇ ▅ ▂</span> Слушай внимателно</span>
