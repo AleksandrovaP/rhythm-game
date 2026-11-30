@@ -666,11 +666,6 @@ export default function App() {
             </div>)}
           </div>}
         </section>}
-        {room.role === "player" && roomStatus === "finished" && <section className="panel-card lobby-final-ranking">
-          <div className="eyebrow">КРАЙ НА ИГРАТА</div>
-          <h2>Финално класиране</h2>
-          {[...roomPlayers].sort((a, b) => b.score - a.score).map((player, index) => <div className="leader-row" key={player.id}><span className="rank">#{index + 1}</span><b>{player.nickname}{player.id === room.player_id ? " · ти" : ""}</b><span>{player.score} т.</span></div>)}
-        </section>}
         {room.role === "player" && (roomStatus as string) !== "finished" && currentRound && currentRound.status === "revealed" && <section className="panel-card answer-card lobby-round-result-card">
           <div className="eyebrow">РУНД {currentRound.round_number} · РЕЗУЛТАТ</div>
           <div className="mystery"><div className="eyebrow">ВЕРНИЯТ ОТГОВОР</div><h2>{currentRound.song_title}</h2><p>{currentRound.song_artist}</p><strong>{currentRound.release_year}</strong></div>
