@@ -269,3 +269,41 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
  .lobby-layout .lobby-player-list{order:0}.lobby-layout .panel-card{width:100%}
  .lobby-layout .player-active-answer-card{max-width:100%}.lobby-layout .player-answer-submit-dock{position:sticky}
 }
+
+/* Refined desktop density: keep the landing actions above the fold and
+   make the participant roster a compact supporting panel. */
+@media(min-width:851px){
+ .home-layout:not(.lobby-layout)>.hero{
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+   grid-template-rows:auto auto auto auto auto auto auto;align-content:center;
+   align-items:center;gap:8px 18px;max-width:none;padding:8px 0;
+ }
+ .home-layout:not(.lobby-layout)>.hero>.eyebrow:first-child,
+ .home-layout:not(.lobby-layout)>.hero>h1,
+ .home-layout:not(.lobby-layout)>.hero>p{grid-column:1/-1}
+ .home-layout:not(.lobby-layout)>.hero>h1{font-size:clamp(42px,4vw,60px);line-height:1.04;margin:7px 0}
+ .home-layout:not(.lobby-layout)>.hero>p{margin:0 0 8px;max-width:560px}
+ .home-layout:not(.lobby-layout)>.hero>.home-name-field{grid-column:1/-1;margin:4px 0}
+ .home-layout:not(.lobby-layout)>.hero>.home-create-button{grid-column:1/-1;justify-self:start;min-width:220px}
+ .home-layout:not(.lobby-layout)>.hero>.home-join-heading{grid-column:1;margin:8px 0 0!important}
+ .home-layout:not(.lobby-layout)>.hero>.home-join-field{grid-column:1;margin:0}
+ .home-layout:not(.lobby-layout)>.hero>.home-join-button{grid-column:1;justify-self:start;min-width:180px}
+ .home-layout:not(.lobby-layout)>.hero>.home-tv-heading{grid-column:2;grid-row:5;margin:8px 0 0!important}
+ .home-layout:not(.lobby-layout)>.hero>.home-tv-field{grid-column:2;grid-row:6;margin:0}
+ .home-layout:not(.lobby-layout)>.hero>.home-tv-button{grid-column:2;grid-row:7;justify-self:start;min-width:180px}
+ .home-layout:not(.lobby-layout)>.hero>.error-note,
+ .home-layout:not(.lobby-layout)>.hero>.catalogue-status,
+ .home-layout:not(.lobby-layout)>.hero>.muted{grid-column:1/-1}
+ .lobby-layout .lobby-player-list{padding:13px 17px}
+ .lobby-layout .lobby-player-list h2{font-size:18px;margin:2px 0 7px}
+ .lobby-layout .lobby-player-list .player-row{padding:5px 0;min-height:0}
+ .lobby-layout .lobby-player-list .avatar{width:26px;height:26px}
+ .lobby-layout .lobby-player-list .muted{margin:5px 0;font-size:12px}
+ .lobby-player-layout .lobby-player-list{grid-column:1;grid-row:4}
+ .lobby-player-layout .lobby-active-answer,.lobby-player-layout .lobby-round-result-card,.lobby-player-layout .lobby-final-ranking{grid-row:4/span 5}
+}
+@media(min-width:851px) and (max-height:760px){
+ .home-layout:not(.lobby-layout)>.hero>h1{font-size:40px}
+ .home-layout:not(.lobby-layout)>.setup-card{padding:18px 22px}
+ .home-layout:not(.lobby-layout)>.hero{gap:5px 14px}
+}
