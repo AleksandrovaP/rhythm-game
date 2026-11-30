@@ -505,7 +505,7 @@ export default function App() {
     </header>
 
     {currentRound?.ai_fallback && view === "lobby" && <div className="ai-fallback-banner" role="status">AI проверката временно не е налична — този рунд се оценява по стандартния алгоритъм.</div>}
-    {view === "home" ? <main className={`home-layout lobby-layout ${room.role === "host" ? "lobby-host-layout" : "lobby-player-layout"}`}>
+    {view === "home" ? <main className="home-layout">
       <section className="hero">
         <div className="eyebrow"><Sparkles size={14}/> МУЗИКАЛНА ВЕЧЕР</div>
         <h1>Познай песента.<br/><em>Подреди времето.</em></h1>
@@ -564,7 +564,7 @@ export default function App() {
 
       </section>
       <div className="feature-row"><div><Crown/><b>Host</b><span>Управлява играта</span></div><div><Smartphone/><b>Player</b><span>Изпраща отговор</span></div><div><Tv/><b>TV Display</b><span>Показва класацията</span></div></div>
-    </main> : view === "lobby" && room ? <main className="home-layout">
+    </main> : view === "lobby" && room ? <main className={`home-layout lobby-layout ${room.role === "host" ? "lobby-host-layout" : "lobby-player-layout"}`}>
       <section className="hero">
         <div className="eyebrow"><Users size={14}/> ЧАКАЛНЯ</div>
         <h1>Стая <em>{room.room_code}</em></h1>
